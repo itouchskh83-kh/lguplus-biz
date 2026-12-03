@@ -1471,7 +1471,7 @@ async function onRequestPost10(context) {
   let dbErr = null;
   const _vi = /* @__PURE__ */ __name(() => env.DB.prepare(
     `INSERT INTO visits (sid, fp, ip, src, is_ad, started_at, last_at, total_ms, pages, moved, depth, asn, region, org, country, ua, kw, score, verdict, reasons)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+       VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,?)
        ON CONFLICT(sid) DO UPDATE SET last_at = excluded.last_at, ended_at = NULL, pages = pages + 1,
          moved = MAX(COALESCE(visits.moved,0), excluded.moved), score = excluded.score,
          verdict = excluded.verdict, reasons = excluded.reasons,
