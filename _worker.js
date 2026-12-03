@@ -639,6 +639,22 @@ async function setSet(env, key, val) {
 }
 __name(setSet, "setSet");
 var RULE = { d7: { warn: 2, block: 3 }, d30: { warn: 4, block: 5 } };
+var RULEX = { blockHours: 24, autoWhitelist: 1 };
+var _rulesLoaded = 0;
+async function loadRules(env) {
+  try {
+    const r = await env.DB.prepare("SELECT val FROM app_settings WHERE key = 'rules'").first();
+    if (r && r.val) {
+      const j = JSON.parse(r.val);
+      if (j.d7) RULE.d7 = Object.assign({}, RULE.d7, j.d7);
+      if (j.d30) RULE.d30 = Object.assign({}, RULE.d30, j.d30);
+      if (j.stage) STAGE = Object.assign({}, STAGE, j.stage);
+      if (j.x) Object.assign(RULEX, j.x);
+    }
+    _rulesLoaded = 1;
+  } catch (e) {}
+}
+__name(loadRules, "loadRules");
 function evalRules(ad7, ad30) {
   const a7 = Number(ad7) || 0;
   const a30 = Number(ad30) || 0;
@@ -753,6 +769,15 @@ async function onRequestPost8(context) {
     "INSERT INTO posts (title, content, author, phone, product, password_hash, is_secret, kind) VALUES (?,?,?,?,?,?,?,?)"
   ).bind(title, content, author, phone2, product, hashv, kind === "inquiry" ? 1 : 0, kind).run();
   const id = res.meta ? res.meta.last_row_id : null;
+  try {
+    await loadRules(env);
+    if (RULEX.autoWhitelist) {
+      const wip = clientIP(request);
+      if (wip) await env.DB.prepare(
+        "INSERT INTO blocked_ips (ip, mode, reason, score, hit_count, blocked_until, manual) VALUES (?, 'allow', ?, 0, 0, NULL, 1) ON CONFLICT(ip) DO UPDATE SET mode = 'allow', blocked_until = NULL"
+      ).bind(wip, "\uC0C1\uB2F4 \uC811\uC218 \uC790\uB3D9 \uD5C8\uC6A9").run();
+    }
+  } catch (e) {}
   const task = notify(env, { title, content, author, phone: phone2, product, kind });
   if (waitUntil) waitUntil(task);
   else await task;
@@ -932,6 +957,7 @@ async function onRequestPost9(context) {
   }
   if (String(b.password || "") !== env.ADMIN_PASSWORD) return json({ ok: false, error: "UNAUTHORIZED" }, 401);
   await ensureSchema(env);
+  await loadRules(env);
   const op = String(b.op || "summary");
   const days = clampDays(b.days);
   const win = `datetime('now','+9 hours','-${days} days')`;
@@ -1191,6 +1217,37 @@ async function onRequestPost9(context) {
     if (rx.need) WA(reindexBatch(env).catch(() => null));
     return json({ ok: true, page, per, total: total || 0, pages: Math.max(1, Math.ceil((total || 0) / per)), list: rows.results || [], rx });
   }
+  if (op === "dashboard") {
+    const act = await env.DB.prepare(
+      `SELECT sid, ip, fp, src, kw, pages, total_ms, score, verdict, started_at, last_at, region, org
+         FROM visits WHERE last_at >= datetime('now','+9 hours','-90 seconds')
+        ORDER BY last_at DESC LIMIT 20`).all();
+    const t30 = await env.DB.prepare(
+      `SELECT COUNT(*) AS pv, SUM(is_naver) AS ad FROM click_logs
+        WHERE created_at >= datetime('now','+9 hours','-30 minutes') AND action <> 'test'`).first();
+    const t24 = await env.DB.prepare(
+      `SELECT COUNT(*) AS pv, SUM(is_naver) AS ad FROM click_logs
+        WHERE created_at >= datetime('now','+9 hours','-1 day') AND action <> 'test'`).first();
+    const bl = await env.DB.prepare(
+      `SELECT COUNT(*) AS c FROM blocked_ips WHERE mode = 'block' AND (blocked_until IS NULL OR blocked_until >= datetime('now','+9 hours'))`).first();
+    const stream = await env.DB.prepare(
+      `SELECT id, created_at, ip, fp, path, ref, keyword, is_naver, score, action, reason, dwell, sid
+         FROM click_logs WHERE action <> 'test' ORDER BY id DESC LIMIT 40`).all();
+    return json({ ok: true, myIp: clientIP(request),
+      active: (act.results || []).map(function(r){ r.live_sec = Math.max(0, Math.round((Date.now() - Date.parse(String(r.last_at).replace(" ","T")+"+09:00")) / 1e3)); return r; }),
+      t30: t30 || {}, t24: t24 || {}, blockedNow: (bl || {}).c || 0, stream: (stream.results || []) });
+  }
+  if (op === "rules") {
+    return json({ ok: true, rule: RULE, stage: STAGE, x: RULEX });
+  }
+  if (op === "save_rules") {
+    const val = { d7: b.d7, d30: b.d30, stage: b.stage, x: b.x };
+    await env.DB.prepare(
+      "INSERT INTO app_settings (key, val, updated_at) VALUES ('rules', ?, ?) ON CONFLICT(key) DO UPDATE SET val = excluded.val, updated_at = excluded.updated_at"
+    ).bind(JSON.stringify(val), kst(0)).run();
+    await loadRules(env);
+    return json({ ok: true });
+  }
   if (op === "reindex") return json(await reindexBatch(env, b.from));
   if (op === "export") {
     const rows = await env.DB.prepare(
@@ -1260,6 +1317,7 @@ async function onRequestPost10(context) {
   } catch {
   }
   await ensureSchema(env);
+  await loadRules(env);
   const ip = clientIP(request);
   const cf = request.cf || {};
   const ua = request.headers.get("user-agent") || "";
@@ -1515,7 +1573,7 @@ async function onRequestPost10(context) {
   let blockedUntil = null;
   if (action === "block" && isAd) {
     const permanent = rr.state === "block";
-    const hours = ev.score >= STAGE.block + 60 ? 24 : 4;
+    const hours = ev.score >= STAGE.block + 60 ? (RULEX.blockHours || 24) : 4;
     blockedUntil = permanent ? null : kst(hours * 36e5);
     const prev = await env.DB.prepare("SELECT mode, blocked_until FROM blocked_ips WHERE ip = ?").bind(ip).first();
     const isNew = !prev || prev.mode === "allow" || prev.blocked_until && prev.blocked_until < kst(0);

@@ -1,688 +1,570 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>관리자 — LG U+ 기업가입센터</title>
+<title>부정클릭 감시 콘솔 · LG U+ 기업가입센터</title>
 <style>
-:root{--brand:#7935F8;--brand2:#5B1FD1}
-
-:root{--brand:#7935F8;--brand2:#5B1FD1;--line:#e8e9f2;--ink:#101114;--mut:#8b90a0;--soft:#f8f9ff}
-*{box-sizing:border-box}
-body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--soft);color:var(--ink);-webkit-text-size-adjust:100%}
-.wrap{max-width:1180px;margin:0 auto;padding:28px 18px 80px}
-h1{font-size:22px;font-weight:900;letter-spacing:-.04em;margin:0}
-.sub{font-size:13px;color:var(--mut);font-weight:600;margin-top:6px}
-.login{max-width:360px;margin:12vh auto 0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px 24px;box-shadow:0 12px 40px rgba(16,17,20,.07)}
-.login input{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;padding:0 14px;font:inherit;margin-top:14px}
-.btn{height:44px;border-radius:10px;border:0;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;padding:0 16px}
-.btn-red{background:var(--brand);color:#fff}
-.btn-line{background:#fff;border:1px solid var(--line);color:#3b3e47}
-.btn-danger{background:#fff;border:1px solid #f3c7c4;color:#e03c35}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0 0}
-.tab{border:1px solid var(--line);background:#fff;color:#6b7080;border-radius:999px;padding:9px 16px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
-.tab.is-on{background:var(--brand);border-color:var(--brand);color:#fff}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
-.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.stat .l{font-size:11.5px;color:var(--mut);font-weight:800}
-.stat .v{font-size:23px;font-weight:900;letter-spacing:-.03em;margin-top:4px}
-.stat .h{font-size:11px;color:#a0a4b0;font-weight:600;margin-top:2px}
+:root{
+  --bg:#f4f6fa; --card:#ffffff; --line:#e3e7ee; --tx:#1f2430; --tx2:#6b7280; --tx3:#9aa1ad;
+  --pri:#2f54eb; --pri-d:#1d39c4; --pri-bg:#f0f4ff;
+  --ok:#16a34a; --watch:#d97706; --warn:#ea580c; --bad:#dc2626; --info:#0284c7;
+  --mono:ui-monospace,SFMono-Regular,'Cascadia Mono',Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'Segoe UI','Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+a{color:var(--pri);text-decoration:none}
+/* ─── 로그인 ─── */
+#loginBox{position:fixed;inset:0;background:linear-gradient(160deg,#eef2fb 0%,#e4ebf7 100%);display:flex;align-items:center;justify-content:center;z-index:50}
+.login-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:40px 36px;width:360px;box-shadow:0 12px 40px rgba(30,40,70,.08)}
+.login-card h1{font-size:18px;margin-bottom:4px}
+.login-card p{font-size:12.5px;color:var(--tx2);margin-bottom:20px}
+.login-card input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;margin-bottom:10px}
+.login-card button{width:100%;padding:11px;border:0;border-radius:8px;background:var(--pri);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+/* ─── 레이아웃 ─── */
+#app{display:flex;min-height:100vh}
+aside{width:216px;flex:0 0 216px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.logo{padding:18px 18px 14px;border-bottom:1px solid var(--line)}
+.logo b{font-size:14.5px;display:block}
+.logo span{font-size:11px;color:var(--tx2)}
+nav{flex:1;padding:10px 8px;overflow:auto}
+.nav-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px 12px;border:0;background:none;border-radius:8px;font-size:13.5px;color:var(--tx2);cursor:pointer;text-align:left;margin-bottom:2px;font-family:inherit}
+.nav-item:hover{background:#f3f5f9;color:var(--tx)}
+.nav-item.on{background:var(--pri-bg);color:var(--pri-d);font-weight:700}
+.nav-item .ic{width:18px;text-align:center;font-style:normal;font-size:14px}
+.nav-item .nbd{margin-left:auto;background:var(--bad);color:#fff;font-size:10px;font-weight:700;border-radius:9px;padding:1px 6px;display:none}
+.side-foot{padding:12px 18px;border-top:1px solid var(--line);font-size:11px;color:var(--tx3);line-height:1.5}
+main{flex:1;min-width:0;padding:20px 24px 60px}
+.topbar{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.topbar h2{font-size:19px}
+.topbar .sp{flex:1}
+.clock{font-family:var(--mono);font-size:12.5px;color:var(--tx2)}
+.chip{background:#fff;border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--tx2)}
+.chip b{color:var(--tx)}
+label.sw{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tx2);cursor:pointer}
+/* ─── 공통 ─── */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card .lb{font-size:12px;color:var(--tx2);margin-bottom:6px}
+.card .v{font-family:var(--mono);font-size:26px;font-weight:700;line-height:1.1}
+.card .s{font-size:11.5px;color:var(--tx3);margin-top:4px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.panel>.ph{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line);font-weight:700;font-size:13.5px}
+.panel>.ph .sp{flex:1;font-weight:400}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{background:#fafbff;color:#6b7080;font-size:11.5px;font-weight:800;padding:10px 8px;text-align:left;white-space:nowrap}
-td{padding:10px 8px;border-bottom:1px solid #f2f3f8;vertical-align:middle}
-.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:14px}
-.badge{display:inline-block;padding:3px 8px;border-radius:7px;font-size:11px;font-weight:800;background:#f1f2f7;color:#6b7080}
-.b-ad{background:#eef2ff;color:#4a5fc8}.b-warn{background:#fdeceb;color:#e03c35}.b-watch{background:#fff6e5;color:#c47f00}.b-ok{background:#e9f8f0;color:#0a9d58}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
-select,input[type=text]{height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:13px;background:#fff}
-.pager{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:14px}
-.pager button{min-width:36px;height:34px;border:1px solid var(--line);background:#fff;border-radius:8px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;color:#3b3e47}
-.pager button.is-on{background:var(--brand);border-color:var(--brand);color:#fff}
-.pager button:disabled{opacity:.4;cursor:default}
-.pv{font-size:12px;color:var(--mut);font-weight:700;margin-left:6px}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
-.ct{white-space:pre-wrap;background:#fafbff;border:1px solid #f0f1f7;border-radius:10px;padding:12px;font-size:13px;margin-top:10px;line-height:1.6}
-textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:13px;margin-top:10px;resize:vertical}
-.post .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.post .tt{font-weight:800;font-size:14px}
-.post .meta{font-size:12px;color:var(--mut);font-weight:600;margin-top:6px}
-.post .row{display:flex;gap:8px;align-items:center;margin-top:10px}
-.detail{position:fixed;inset:0;z-index:60;display:none}
-.detail.is-on{display:block}
-.detail .veil{position:absolute;inset:0;background:rgba(9,10,14,.5)}
-.detail .body{position:absolute;right:0;top:0;bottom:0;width:min(560px,100%);background:#fff;padding:22px;overflow:auto}
-.tl{border-left:2px solid var(--brand);margin-left:6px;padding-left:14px;margin-top:14px}
-.tl li{list-style:none;margin-bottom:12px;position:relative}
-.tl li::before{content:"";position:absolute;left:-20px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--brand)}
-.tl .p{font-weight:700;font-size:12.5px}
-.tl .m{font-size:11.5px;color:var(--mut);margin-top:2px}
-.hint{font-size:12px;color:var(--mut);font-weight:600;margin-top:10px;line-height:1.6}
-.bar{height:8px;background:#eef0f7;border-radius:6px;overflow:hidden;margin-top:8px}
-.bar i{display:block;height:100%;background:var(--brand);width:0}
-@media(max-width:760px){.wrap{padding:18px 12px 70px}.stat .v{font-size:19px}}
-
-
-/* ══════ 공통 레이아웃 — 좌측 사이드바 + 상단 타이틀 (LG·KT 동일 구조) ══════ */
-.shell{display:none;min-height:100vh}
-.shell.is-on{display:flex}
-.side{width:238px;flex:0 0 238px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
-.brand{padding:22px 20px 20px;display:flex;align-items:center;gap:11px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2))}
-.brand .mark{font-weight:900;font-size:17px;letter-spacing:-.06em;line-height:1;padding:8px 9px;border-radius:7px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32)}
-.brand b{display:block;font-size:13px;font-weight:800;letter-spacing:-.02em}
-.brand i{display:block;font-style:normal;font-size:10px;color:rgba(255,255,255,.66);font-weight:700;margin-top:4px;letter-spacing:.08em}
-.side nav{padding:10px 0;flex:1;overflow:auto}
-.side .tab{display:block;width:100%;border:0;background:transparent;text-align:left;padding:13px 20px;font-size:13.5px;font-weight:700;color:#6b7080;border-left:3px solid transparent;border-radius:0;letter-spacing:-.02em}
-.side .tab em{font-style:normal;font-weight:900;font-size:10.5px;color:#c3c4ce;margin-right:9px;letter-spacing:.06em}
-.side .tab:hover{background:#f7f7fc;color:var(--ink)}
-.side .tab.is-on{background:var(--soft);color:var(--brand);border-left-color:var(--brand);font-weight:900}
-.side .tab.is-on em{color:var(--brand)}
-.side-foot{padding:14px 20px 18px;border-top:1px solid var(--line);font-size:10.5px;color:#a8a8b4;font-weight:700;line-height:1.7}
-.main{flex:1;min-width:0;padding:0 0 70px}
-.topbar{background:#fff;border-bottom:1px solid var(--line);padding:22px 32px 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.topbar h1{font-size:21px;font-weight:900;letter-spacing:-.045em}
-.topbar h1::after{content:"";display:block;width:26px;height:3px;background:var(--brand);margin-top:9px;border-radius:2px}
-.topbar .sub{margin:0}
-.topbar .chip{font-size:10.5px;font-weight:900;color:#fff;background:var(--brand);padding:6px 11px;border-radius:999px;letter-spacing:.02em}
-.main > section{padding:22px 32px 0;margin-top:0!important}
+th{background:#f8fafc;color:var(--tx2);font-weight:600;font-size:11.5px;padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid #f0f2f6;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr.clickable{cursor:pointer}
+tbody tr.clickable:hover{background:#f7f9fd}
+.mono{font-family:var(--mono);font-size:12.5px}
+.dim{color:var(--tx3)}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.v-normal{background:#e8f7ee;color:var(--ok)} .v-watch{background:#fef3e2;color:var(--watch)}
+.v-warn{background:#fdeae0;color:var(--warn)} .v-block{background:#fde8e8;color:var(--bad)}
+.b-allow{background:#e6f4fb;color:var(--info)} .b-done{background:#e8f7ee;color:var(--ok)}
+.btn{padding:6px 13px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#c9d2e0}
+.btn-pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.btn-red{background:#fff;border-color:#f3b6b6;color:var(--bad)}
+.btn-red:hover{background:#fef5f5}
+.btn-xs{padding:3px 9px;font-size:11.5px;border-radius:6px}
+.bar{background:#fff}
+.frow{display:flex;gap:8px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.frow select,.frow input{padding:6px 9px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;font-family:inherit;background:#fff}
+.frow input[type=text]{width:170px}
+.hint{font-size:12px;color:var(--tx2);line-height:1.6}
+.empty{padding:34px;text-align:center;color:var(--tx3);font-size:13px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 18px;font-size:12.5px;color:var(--tx2)}
+/* ─── 여정 타임라인 ─── */
+.jl{padding:6px 18px 14px}
+.jrow{display:flex;gap:12px;align-items:center;padding:7px 0;border-bottom:1px dashed #eef1f5}
+.jrow:last-child{border-bottom:0}
+.jt{font-family:var(--mono);font-size:11.5px;color:var(--tx2);width:64px;flex:none}
+.jp{width:190px;flex:none;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jbar{flex:1;height:16px;background:#f1f4f9;border-radius:4px;overflow:hidden;position:relative}
+.jbar>i{display:block;height:100%;background:linear-gradient(90deg,#7c9bf5,#2f54eb);border-radius:4px}
+.jbar>span{position:absolute;left:8px;top:0;font-size:10.5px;line-height:16px;color:#24304d;font-weight:700}
+.jmeta{width:150px;flex:none;font-size:11px;color:var(--tx3);text-align:right}
+.jfirst{color:var(--pri-d);font-weight:700}
+/* ─── 규칙 폼 ─── */
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:16px 18px}
+.rf{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.rf .lb{font-size:12px;color:var(--tx2);margin-bottom:8px;font-weight:600}
+.rf input[type=number]{width:74px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font-family:var(--mono);font-size:13px}
+.rf .unit{font-size:12px;color:var(--tx3);margin-left:5px}
+.preset button{margin-right:6px}
+/* ─── 상담 ─── */
+.pcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+.pcard .pt{font-weight:700;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pcard .pm{font-size:12px;color:var(--tx2);margin:5px 0 8px}
+.pcard .pc{background:#f8fafc;border-radius:8px;padding:10px 12px;font-size:13px;white-space:pre-wrap;margin-bottom:10px}
+.pcard textarea{width:100%;min-height:54px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px;resize:vertical}
+.pcard .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+/* ─── 모달 ─── */
+#modal{position:fixed;inset:0;background:rgba(20,26,40,.45);display:none;align-items:flex-start;justify-content:center;z-index:40;padding:40px 16px;overflow:auto}
+#modal .mbox{background:#fff;border-radius:14px;max-width:860px;width:100%;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.mhead{display:flex;align-items:center;margin-bottom:14px}
+.mhead b{font-size:16px}
+.mhead .sp{flex:1}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:14px;font-size:12.5px}
+.kv b{font-weight:700}
+.kv .k{color:var(--tx2)}
 @media(max-width:900px){
-  .shell.is-on{display:block}
-  .side{width:auto;flex:none;position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
-  .brand{padding:14px 16px}
-  .side nav{display:flex;overflow-x:auto;padding:0}
-  .side .tab{white-space:nowrap;border-left:0;border-bottom:3px solid transparent;padding:12px 14px;font-size:12.5px}
-  .side .tab em{display:none}
-  .side .tab.is-on{border-left:0;border-bottom-color:var(--brand);background:#fff}
-  .side-foot{display:none}
-  .topbar{padding:16px 16px 14px}
-  .topbar h1{font-size:18px}
-  .main > section{padding:16px 16px 0}
+  aside{display:none}
+  main{padding:14px 12px 60px}
+  .jp{width:110px} .jmeta{width:100px}
 }
 </style>
 </head>
-<body class="lg">
-<div class="login" id="loginBox">
-  <h1>관리자</h1>
-  <p class="sub">LG U+ 기업가입센터 상담·부정클릭 관리</p>
-  <input type="password" id="admPw" placeholder="관리자 비밀번호" autocomplete="current-password">
-  <button class="btn btn-red" id="admLogin" style="width:100%;margin-top:14px" type="button">로그인</button>
-  <p id="admErr" style="color:#e03c35;font-size:13px;margin-top:10px;font-weight:700"></p>
+<body>
+
+<div id="loginBox">
+  <div class="login-card">
+    <h1>부정클릭 감시 콘솔</h1>
+    <p>LG U+ 기업가입센터 · 관리자 전용</p>
+    <input type="password" id="admPw" placeholder="관리자 비밀번호" autocomplete="current-password">
+    <button type="button" id="admLogin">로그인</button>
+    <p id="admErr" style="color:var(--bad);font-size:12px;margin:10px 0 0;text-align:center"></p>
+  </div>
 </div>
-<div class="shell" id="listBox">
-    <aside class="side">
-      <div class="brand"><span class="mark">U+</span><div><b>LG U+ 기업가입센터</b><i>ADMIN CONSOLE</i></div></div>
-      <nav>
-        <button class="tab is-on" data-tab="post" data-label="상담 문의"><em>01</em>상담 문의</button>
-        <button class="tab" data-tab="sum" data-label="요약"><em>02</em>요약</button>
-        <button class="tab" data-tab="visit" data-label="방문 목록"><em>03</em>방문 목록</button>
-        <button class="tab" data-tab="sus" data-label="의심 IP"><em>04</em>의심 IP</button>
-        <button class="tab" data-tab="block" data-label="차단 관리"><em>05</em>차단 관리</button>
-        <button class="tab" data-tab="raw"
-        <button class="tab" data-tab="src" data-label="유입 경로"><em>07</em>유입 경로</button> data-label="원본 로그"><em>06</em>원본 로그</button>
-      </nav>
-      <div class="side-foot">LG U+ 기업가입센터<br>상담·부정클릭 관리 콘솔</div>
-    </aside>
-  <main class="main">
-    <header class="topbar">
-      <div><h1 id="pageTitle">상담 문의</h1></div>
-      <div style="display:flex;align-items:center;gap:8px"><span class="chip">U+ BIZ</span><span class="sub" style="margin:0">LG U+ 기업가입센터</span></div>
-    </header>
-  <section id="tabPost" style="margin-top:18px">
+
+<div id="app" style="display:none">
+<aside>
+  <div class="logo"><b>부정클릭 감시 콘솔</b><span>LG U+ 기업가입센터</span></div>
+  <nav>
+    <button class="nav-item" data-r="dash"><i class="ic">◉</i>실시간 대시보드</button>
+    <button class="nav-item" data-r="journey"><i class="ic">➤</i>세션 여정</button>
+    <button class="nav-item" data-r="rules"><i class="ic">⚖</i>감시 규칙</button>
+    <button class="nav-item" data-r="sus"><i class="ic">⚠</i>의심 IP·기기</button>
+    <button class="nav-item" data-r="blocks"><i class="ic">⛔</i>차단 관리<i class="nbd" id="nbdBlock">0</i></button>
+    <button class="nav-item" data-r="sources"><i class="ic">⛨</i>유입 경로</button>
+    <button class="nav-item" data-r="logs"><i class="ic">☰</i>원본 로그</button>
+    <button class="nav-item" data-r="consult"><i class="ic">✉</i>상담문의</button>
+  </nav>
+  <div class="side-foot">내 접속 IP: <span id="myIp" class="mono">-</span><br>실시간 수집: 방문자 접속 즉시 기록 · 서버 자동 판정</div>
+</aside>
+<main>
+  <div class="topbar">
+    <h2 id="tbTitle">실시간 대시보드</h2>
+    <div class="sp"></div>
+    <span class="chip" id="liveChip" style="display:none">● 실시간 <b id="liveSec">5초</b></span>
+    <label class="sw"><input type="checkbox" id="autoRef" checked> 자동갱신</label>
+    <span class="clock" id="clock"></span>
+  </div>
+
+  <!-- ═══ 실시간 대시보드 ═══ -->
+  <section id="sec-dash">
+    <div class="cards">
+      <div class="card"><div class="lb">지금 접속 중</div><div class="v" id="dActive">-</div><div class="s">최근 90초 내 활동 세션</div></div>
+      <div class="card"><div class="lb">최근 30분</div><div class="v" id="dPv30">-</div><div class="s">광고 유입 <b id="dAd30">-</b></div></div>
+      <div class="card"><div class="lb">최근 24시간</div><div class="v" id="dPv24">-</div><div class="s">광고 유입 <b id="dAd24">-</b></div></div>
+      <div class="card"><div class="lb">활성 차단 IP</div><div class="v" id="dBlock" style="color:var(--bad)">-</div><div class="s"><a href="#/blocks">차단 관리 열기 →</a></div></div>
+    </div>
+    <div class="panel">
+      <div class="ph">지금 접속 중인 세션<span class="sp hint">하트비트 기반 · 5초마다 갱신</span><button class="btn btn-xs" id="btnReidx">누락 데이터 재집계</button></div>
+      <div style="overflow:auto"><table><thead><tr><th>IP</th><th>기기지문</th><th>유입</th><th>검색어</th><th>페이지</th><th>체류</th><th>점수</th><th>판정</th><th>활동</th></tr></thead><tbody id="dActiveBody"><tr><td colspan="9" class="empty">데이터 없음</td></tr></tbody></table></div>
+    </div>
+    <div class="panel">
+      <div class="ph">실시간 접속 스트림<span class="sp hint">모든 페이지뷰가 순서대로 기록됩니다 (최근 40건)</span></div>
+      <div style="overflow:auto"><table><thead><tr><th>시각</th><th>IP</th><th>페이지</th><th>유입</th><th>검색어</th><th>점수</th><th>조치</th></tr></thead><tbody id="dStreamBody"><tr><td colspan="7" class="empty">데이터 없음</td></tr></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ═══ 세션 여정 ═══ -->
+  <section id="sec-journey" style="display:none">
+    <div class="panel">
+      <div class="frow">
+        <select id="jDays"><option value="1">24시간</option><option value="7" selected>7일</option><option value="14">14일</option><option value="30">30일</option></select>
+        <select id="jSrc"><option value="all">전체 유입</option><option value="ad">광고만</option><option value="nonad">광고 외</option></select>
+        <select id="jVerdict"><option value="all">전체 판정</option><option value="block">차단</option><option value="warn">경고</option><option value="watch">주시</option><option value="normal">정상</option></select>
+        <input type="text" id="jQ" placeholder="IP·기기·회선·검색어">
+        <button class="btn btn-pri" id="jGo">조회</button>
+        <span class="hint">행을 클릭하면 <b>세션 여정</b>(유입 → 페이지별 체류 → 이탈)이 열립니다</span>
+      </div>
+      <div style="overflow:auto"><table><thead><tr><th>시작</th><th>IP</th><th>기기</th><th>유입</th><th>검색어</th><th>페이지</th><th>체류</th><th>누적광고</th><th>판정</th><th>점수</th></tr></thead><tbody id="jBody"><tr><td colspan="10" class="empty">조회해 주세요</td></tr></tbody></table></div>
+      <div class="pager" id="jPager"></div>
+    </div>
+  </section>
+
+  <!-- ═══ 감시 규칙 ═══ -->
+  <section id="sec-rules" style="display:none">
+    <div class="panel">
+      <div class="ph">프리셋<span class="sp hint">저장 즉시 서버 판정에 반영됩니다</span>
+        <button class="btn" data-preset="lax">관대</button>
+        <button class="btn" data-preset="standard">표준</button>
+        <button class="btn" data-preset="strict">엄격</button>
+      </div>
+      <div class="rgrid">
+        <div class="rf"><div class="lb">7일 내 광고 클릭 — 같은 IP·기기</div>
+          경고 <input type="number" id="rD7w" min="1"> 회 이상 · 영구차단 <input type="number" id="rD7b" min="1"> 회 이상</div>
+        <div class="rf"><div class="lb">30일 내 광고 클릭 — 같은 IP·기기</div>
+          경고 <input type="number" id="rD30w" min="1"> 회 이상 · 영구차단 <input type="number" id="rD30b" min="1"> 회 이상</div>
+        <div class="rf"><div class="lb">위험 점수 기준</div>
+          주시 <input type="number" id="rWatch" min="1"> · 경고 <input type="number" id="rWarn" min="1"> · 차단 <input type="number" id="rBlock" min="1"></div>
+        <div class="rf"><div class="lb">임시 차단 지속 시간</div>
+          <input type="number" id="rHours" min="1"> <span class="unit">시간 (고점수 차단 시)</span></div>
+        <div class="rf"><div class="lb">상담 접수 시 자동 화이트리스트</div>
+          <label class="sw"><input type="checkbox" id="rWL"> 상담을 접수한 방문자의 IP는 자동 허용</label>
+          <div class="hint" style="margin-top:6px">정상 고객이 반복 클릭으로 오탐 차단되는 것을 방지합니다</div></div>
+      </div>
+      <div class="frow" style="border-bottom:0">
+        <button class="btn btn-pri" id="rSave">규칙 저장</button>
+        <span id="rMsg" class="hint"></span>
+      </div>
+    </div>
+    <div class="panel"><div class="ph">판정 작동 방식</div>
+      <p class="hint" style="padding:14px 18px">접속마다 서버가 <b>반복 광고 클릭 횟수(30분·7일·30일 창)</b>, <b>기기당 IP 수</b>, <b>봇·호스팅 서버·비정상 체류</b> 등을 점수화합니다. 점수가 기준을 넘으면 주시→경고→차단이 적용되고, 위 임계값(7일/30일 규칙)은 점수와 <b>독립적으로</b> 강제 차단(영구)을 만듭니다. 차단 즉시 텔레그램·디스코드로 알림이 발송됩니다.</p>
+    </div>
+  </section>
+
+  <!-- ═══ 의심 IP·기기 ═══ -->
+  <section id="sec-sus" style="display:none">
+    <div class="panel">
+      <div class="frow"><select id="sDays"><option value="7" selected>7일</option><option value="30">30일</option></select><button class="btn btn-pri" id="sGo">조회</button><span class="hint">광고 클릭이 있었던 IP를 위험도 순으로 표시</span></div>
+      <div style="overflow:auto"><table><thead><tr><th>IP</th><th>세션</th><th>광고</th><th>7일</th><th>30일</th><th>기기</th><th>회선·위치</th><th>상태</th><th>조치</th></tr></thead><tbody id="sBody"><tr><td colspan="9" class="empty">조회해 주세요</td></tr></tbody></table></div>
+      <div class="pager" id="sPager"></div>
+    </div>
+  </section>
+
+  <!-- ═══ 차단 관리 ═══ -->
+  <section id="sec-blocks" style="display:none">
+    <div class="panel">
+      <div class="frow"><button class="btn btn-pri" id="bGo">새로고침</button><span class="hint">자동 차단과 수동 차단이 함께 표시됩니다</span></div>
+      <div style="overflow:auto"><table><thead><tr><th>IP</th><th>모드</th><th>사유</th><th>점수</th><th>적발</th><th>만료</th><th>구분</th><th>조치</th></tr></thead><tbody id="bBody"><tr><td colspan="8" class="empty">조회해 주세요</td></tr></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ═══ 유입 경로 ═══ -->
+  <section id="sec-sources" style="display:none">
+    <div class="panel">
+      <div class="frow"><select id="srcDays"><option value="1">24시간</option><option value="7" selected>7일</option><option value="30">30일</option></select><button class="btn btn-pri" id="srcGo">조회</button></div>
+      <div style="overflow:auto"><table><thead><tr><th>유입 분류</th><th>방문(PV)</th><th>고유 IP</th></tr></thead><tbody id="srcBody"><tr><td colspan="3" class="empty">조회해 주세요</td></tr></tbody></table></div>
+    </div>
+    <div class="panel"><div class="ph">광고 키워드 성과</div>
+      <div style="overflow:auto"><table><thead><tr><th>키워드</th><th>클릭</th><th>평균 순위</th><th>최근 유입</th></tr></thead><tbody id="srcKw"><tr><td colspan="4" class="empty">데이터 없음</td></tr></tbody></table></div>
+    </div>
+    <div class="panel"><div class="ph">최근 유입 원본</div>
+      <div style="overflow:auto"><table><thead><tr><th>시각</th><th>유입 URL</th><th>검색어</th><th>전체 파라미터</th></tr></thead><tbody id="srcRecent"><tr><td colspan="4" class="empty">데이터 없음</td></tr></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ═══ 원본 로그 ═══ -->
+  <section id="sec-logs" style="display:none">
+    <div class="panel">
+      <div class="frow"><select id="lDays"><option value="1">24시간</option><option value="7" selected>7일</option><option value="30">30일</option></select><button class="btn btn-pri" id="lGo">조회</button><span class="hint">모든 접속의 원본 기록 (내부 이동 포함)</span></div>
+      <div style="overflow:auto"><table><thead><tr><th>시각</th><th>IP</th><th>기기</th><th>페이지</th><th>유입</th><th>검색어</th><th>체류</th><th>점수</th><th>조치</th></tr></thead><tbody id="lBody"><tr><td colspan="9" class="empty">조회해 주세요</td></tr></tbody></table></div>
+      <div class="pager" id="lPager"></div>
+    </div>
+  </section>
+
+  <!-- ═══ 상담문의 ═══ -->
+  <section id="sec-consult" style="display:none">
     <div id="admList"></div>
     <div class="pager" id="admPager"></div>
   </section>
-
-  <section id="tabSum" style="display:none;margin-top:18px">
-    <div class="toolbar">
-      <select id="sumDays"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option></select>
-      <button class="btn btn-red" id="sumReload" type="button">새로고침</button>
-      <button class="btn btn-line" id="sumCsv" type="button">CSV 내려받기</button>
-    </div>
-    <div class="cards" id="sumCards"></div>
-    <div class="card" style="margin-top:16px">
-      <b style="font-size:14px">자동 재집계 <span class="badge b-ok" style="vertical-align:1px">AUTO</span></b>
-      <p class="hint">새 규칙(방문 1회 = 세션 1건)이 적용되지 않은 <b>과거 기록</b>을 관리자 페이지를 열 때마다 10일씩 자동으로 다시 계산합니다. 버튼을 누를 필요가 없습니다. 실시간으로 쌓이는 방문은 건드리지 않습니다.</p>
-      <div class="bar"><i id="rxBar"></i></div>
-      <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
-        <button class="btn btn-red" id="rxStart" type="button">지금 강제 재계산</button>
-        <span id="rxMsg" style="font-size:12.5px;color:var(--mut);font-weight:700">확인 중…</span>
-      </div>
-    </div>
-  </section>
-
-  <section id="tabVisit" style="display:none;margin-top:18px">
-    <div class="toolbar">
-      <select id="vDays"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option></select>
-      <select id="vSrc"><option value="all">전체 유입</option><option value="ad">광고</option><option value="nonad">광고 외</option></select>
-      <select id="vVd"><option value="all">전체 판정</option><option value="normal">정상</option><option value="watch">주의</option><option value="warn">의심</option><option value="block">차단</option></select>
-      <input type="text" id="vQ" placeholder="IP 또는 기기지문">
-      <button class="btn btn-red" id="vGo" type="button">조회</button>
-    </div>
-    <div class="tw">
-      <table><thead><tr>
-        <th>시작</th><th>유입</th><th>IP</th><th>회선</th><th>위치</th><th>기기지문</th><th>페이지</th><th>총 체류</th><th>최근 활동</th><th>누적</th><th>판정</th><th>점수</th>
-      </tr></thead><tbody id="vBody"><tr><td colspan="12" style="padding:22px;text-align:center;color:#9aa0b0">불러오는 중…</td></tr></tbody></table>
-    </div>
-    <div class="pager" id="vPager"></div>
-    <p class="hint">한 줄이 방문 1회입니다. 페이지를 여러 개 봐도 방문은 1회로 집계됩니다. <b>브라우저 창을 닫으면 방문이 종료</b>되고, 다시 열면 새 방문으로 잡힙니다. 창을 열어둔 채 계속 둘러보는 중에는 시작 시각이 그대로이고 <b>페이지 수·총 체류·최근 활동</b>만 늘어납니다.</p>
-  </section>
-
-  <section id="tabSus" style="display:none;margin-top:18px">
-    <div class="toolbar">
-      <select id="sDays"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option></select>
-      <button class="btn btn-red" id="sGo" type="button">조회</button>
-    </div>
-    <div class="tw">
-      <table><thead><tr>
-        <th>IP</th><th>상태</th><th>7일</th><th>30일</th><th>누적</th><th>기기</th><th>회선·위치</th><th>최근</th><th>조치</th>
-      </tr></thead><tbody id="sBody"><tr><td colspan="9" style="padding:22px;text-align:center;color:#9aa0b0">불러오는 중…</td></tr></tbody></table>
-    </div>
-    <div class="pager" id="sPager"></div>
-    <div class="tw" style="margin-top:22px">
-      <div style="padding:14px 16px 0"><b style="font-size:14px">회선(IP 대역) 반복</b>
-        <p class="hint" style="margin-top:6px">IP를 바꿔가며 접속해도 같은 회선이면 여기에 묶입니다. 통신사(ISP) 회선은 채점에서 제외합니다.</p></div>
-      <table style="margin-top:8px"><thead><tr>
-        <th>회선명</th><th>광고 방문</th><th>고유 IP</th><th>기기</th><th>최고점수</th><th>지역</th><th>최근</th>
-      </tr></thead><tbody id="asBody"><tr><td colspan="7" style="padding:22px;text-align:center;color:#9aa0b0">-</td></tr></tbody></table>
-    </div>
-    <div class="tw" style="margin-top:22px">
-      <div style="padding:14px 16px 0"><b style="font-size:14px">기기 단위 반복</b>
-        <p class="hint" style="margin-top:6px">IP를 바꿔도 같은 기기면 여기 한 줄로 묶입니다. 7일 3회 도달 시 영구차단 대상입니다.</p></div>
-      <table style="margin-top:8px"><thead><tr>
-        <th>기기지문</th><th>상태</th><th>7일</th><th>30일</th><th>IP 수</th><th>회선</th><th>최근</th>
-      </tr></thead><tbody id="dBody"><tr><td colspan="7" style="padding:22px;text-align:center;color:#9aa0b0">-</td></tr></tbody></table>
-    </div>
-    <p class="hint">상태 기준 — 7일 광고 2회/30일 4회 = 경고, 7일 3회/30일 5회 = 영구차단. 광고 1회만 있는 IP는 표시하지 않습니다.</p>
-  </section>
-
-  <section id="tabBlock" style="display:none;margin-top:18px">
-    <div class="toolbar">
-      <input type="text" id="bIp" placeholder="차단할 IP">
-      <input type="number" id="bHour" value="24" min="0" style="width:110px">
-      <button class="btn btn-red" id="bBlock" type="button">차단</button>
-      <button class="btn btn-line" id="bAllow" type="button">허용</button>
-      <button class="btn btn-line" id="bReload" type="button">새로고침</button>
-      <button class="btn btn-danger" id="bReset" type="button">기록 전체 삭제</button>
-    </div>
-    <div class="tw">
-      <table><thead><tr><th>IP</th><th>상태</th><th>사유</th><th>해제 시각</th><th>등록</th><th></th></tr></thead>
-      <tbody id="bBody"><tr><td colspan="6" style="padding:22px;text-align:center;color:#9aa0b0">-</td></tr></tbody></table>
-    </div>
-    <p id="bMsg" style="font-size:12.5px;font-weight:700;margin-top:10px"></p>
-  </section>
-
-    <section id="tabSrc" style="display:none;margin-top:18px">
-    <div class="toolbar">
-      <select id="srcDays"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option></select>
-      <button class="btn btn-red" id="srcGo" type="button">조회</button>
-    </div>
-    <div class="tw">
-      <table><thead><tr><th>유입 분류</th><th>방문(PV)</th><th>고유 IP</th></tr></thead>
-      <tbody id="srcBody"><tr><td colspan="3" style="padding:22px;text-align:center;color:#9aa0b0">불러오는 중…</td></tr></tbody></table>
-    </div>
-    <div class="tw" style="margin-top:22px">
-      <div style="padding:14px 16px 0"><b style="font-size:14px">광고 키워드</b>
-        <p class="hint" style="margin-top:6px">네이버 광고로 들어온 검색 키워드와 평균 광고 순위(n_rank)입니다.</p></div>
-      <table><thead><tr><th>키워드</th><th>클릭</th><th>평균 순위</th><th>최근 유입</th></tr></thead>
-      <tbody id="srcKw"><tr><td colspan="4" style="padding:18px;text-align:center;color:#9aa0b0">불러오는 중…</td></tr></tbody></table>
-    </div>
-    <div class="tw" style="margin-top:22px">
-      <div style="padding:14px 16px 0"><b style="font-size:14px">최근 유입 원본</b>
-        <p class="hint" style="margin-top:6px">방문자가 실제로 어떤 URL 파라미터를 갖고 들어왔는지 그대로 보여줍니다. 카톡·블로그 등 외부 링크 유입도 여기에서 확인됩니다.</p></div>
-      <table><thead><tr><th>시각</th><th>레퍼러</th><th>키워드</th><th>URL 파라미터</th></tr></thead>
-      <tbody id="srcRecent"><tr><td colspan="4" style="padding:18px;text-align:center;color:#9aa0b0">불러오는 중…</td></tr></tbody></table>
-    </div>
-  </section>
-
-<section id="tabRaw" style="display:none;margin-top:18px">
-    <div class="toolbar">
-      <select id="rDays"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option></select>
-      <button class="btn btn-red" id="rGo" type="button">조회</button>
-    </div>
-    <div class="tw">
-      <table><thead><tr><th>시각</th><th>IP</th><th>기기</th><th>페이지</th><th>유입</th><th>검색어</th><th>체류</th><th>점수</th></tr></thead>
-      <tbody id="rBody"><tr><td colspan="8" style="padding:22px;text-align:center;color:#9aa0b0">불러오는 중…</td></tr></tbody></table>
-    </div>
-    <div class="pager" id="rPager"></div>
-    <p class="hint">페이지뷰 원본입니다. 방문 집계에는 쓰이지 않고, 문제 세션을 들여다볼 때만 사용합니다.</p>
-  </section>
+</main>
 </div>
-  </main>
-</div>
-<div class="detail" id="detail">
-  <div class="veil" data-close-detail></div>
-  <div class="body">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <b style="font-size:16px">방문 상세</b>
-      <button class="btn btn-line" data-close-detail type="button" style="height:34px;font-size:12px">닫기</button>
-    </div>
-    <div id="detailBody" style="margin-top:14px"></div>
-  </div>
-</div>
+
+<div id="modal"><div class="mbox">
+  <div class="mhead"><b id="mTitle">세션 여정</b><div class="sp"></div><button class="btn btn-xs" id="mClose">닫기 ✕</button></div>
+  <div id="mBody"></div>
+</div></div>
 <script>
-(function(){
-  var token = sessionStorage.getItem("adm") || "";
-  var base = "/api";
-  var ST = { post:{page:1,pages:1,total:0}, visit:{page:1,pages:1,total:0}, sus:{page:1,pages:1,total:0}, raw:{page:1,pages:1,total:0} };
-  function $(id){ return document.getElementById(id); }
-  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]; }); }
-  function dt(s){ return String(s||"").slice(0,16); }
-  function dur(ms){ var s=Math.round((+ms||0)/1000); if(s<60) return s+"초"; var m=Math.floor(s/60); return m+"분 "+(s%60)+"초"; }
-  function api(op, extra){
-    var body = Object.assign({ password: token, op: op, days: ($("vDays")&&+$("vDays").value)||7 }, extra||{});
-    return fetch("/api/smartlog", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(body) })
-      .then(function(r){ return r.json(); });
-  }
-  function pager(el, st, go){
-    if(!el) return;
-    if(st.pages<=1 && !st.total){ el.innerHTML=""; return; }
-    var out = '<button type="button" data-pg="'+(st.page-1)+'"'+(st.page<=1?" disabled":"")+'>이전</button>';
-    var from=Math.max(1,st.page-2), to=Math.min(st.pages,from+4); from=Math.max(1,to-4);
-    for(var i=from;i<=to;i++) out += '<button type="button" data-pg="'+i+'"'+(i===st.page?' class="is-on"':'')+'>'+i+'</button>';
-    out += '<button type="button" data-pg="'+(st.page+1)+'"'+(st.page>=st.pages?" disabled":"")+'>다음</button>';
-    out += '<span class="pv">'+st.page+' / '+st.pages+' · 전체 '+st.total+'건</span>';
-    el.innerHTML = out;
-    el.onclick = function(e){ var b=e.target.closest("[data-pg]"); if(!b||b.disabled) return; var n=+b.dataset.pg; if(n<1||n>st.pages||n===st.page) return; go(n); };
-  }
+/* ══════════ 공통 ══════════ */
+var $=function(id){return document.getElementById(id);};
+var base="/api", token=sessionStorage.getItem("adm")||"";
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function escA(s){return esc(String(s||"")).replace(/\s+/g," ").slice(0,120);}
+function fpShort(f){f=String(f||"");return f?f.slice(0,8)+"…":"-";}
+function dur(ms){var s=Math.round((ms||0)/1000);if(s<60)return s+"초";if(s<3600)return Math.floor(s/60)+"분 "+(s%60)+"초";return Math.floor(s/3600)+"시간 "+Math.floor((s%3600)/60)+"분";}
+function ago(t){if(!t)return "-";var d=(Date.now()-Date.parse(String(t).replace(" ","T")+"+09:00"))/1000;if(isNaN(d))return String(t);if(d<60)return d+"초 전";if(d<3600)return Math.floor(d/60)+"분 전";if(d<86400)return Math.floor(d/3600)+"시간 전";return Math.floor(d/86400)+"일 전";}
+function srcLabel(v){return v==="naver"?'<span class="badge v-warn">네이버 광고</span>':v?"외부/검색":'<span class="badge b-allow">직접</span>';}
+function vB(v){var m={normal:["정상","v-normal"],watch:["주시","v-watch"],warn:["경고","v-warn"],block:["차단","v-block"]};var e=m[v]||[v,""];return '<span class="badge '+e[1]+'">'+e[0]+"</span>";}
+function pager(el,st,fn){if(!el)return;var h='<button class="btn btn-xs" '+(st.page>1?"data-p="+(st.page-1):"disabled")+'>‹ 이전</button><span style="margin:0 4px">'+st.page+" / "+st.pages+' 페이지 · '+st.total+'건</span><button class="btn btn-xs" '+(st.page<st.pages?"data-p="+(st.page+1):"disabled")+'>다음 ›</button>';el.innerHTML=h;el.querySelectorAll("[data-p]").forEach(function(b){b.addEventListener("click",function(){fn(+b.dataset.p);});});}
+function api(op,extra){var body=Object.assign({password:token,op:op},extra||{});return fetch(base+"/smartlog",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json();});}
 
-  /* ───────── 상담 문의 ───────── */
-  function postCard(p){
-    return '<div class="card post" data-id="'+p.id+'" style="margin-top:12px">'
-      + '<div class="hd"><span class="badge">'+(p.kind==="inquiry"?"1:1문의":"상담신청")+'</span><span class="tt">'+esc(p.title)+'</span>'
-      + (p.reply?'<span class="badge b-ok">답변완료</span>':'<span class="badge">답변대기</span>')+'</div>'
-      + '<div class="meta">'+esc(p.author)+' · '+(p.phone?esc(p.phone)+' · ':'')+esc(p.product||"")+' · '+dt(p.created_at)+'</div>'
-      + '<div class="ct">'+esc(p.content)+'</div>'
-      + '<textarea placeholder="답변을 입력하세요">'+esc(p.reply||"")+'</textarea>'
-      + '<div class="row"><span class="ok" style="display:none;color:#0a9d58;font-weight:800;font-size:12px">저장되었습니다</span>'
-      + '<button class="btn btn-line" type="button" data-delpost>삭제</button>'
-      + '<button class="btn btn-red" type="button" data-save>답변 저장</button></div></div>';
-  }
-  function loadPosts(pg){
-    fetch(base+"/admin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:token,page:pg||1,per:10})})
+/* ══════════ 로그인 ══════════ */
+function tryLogin(pw,cb){
+  var save=token; token=pw;
+  api("rules").then(function(j){
+    if(j.ok){ sessionStorage.setItem("adm",pw); $("loginBox").style.display="none"; $("app").style.display=""; nav(); }
+    else { token=save; $("admErr").textContent="비밀번호가 올바르지 않습니다."; }
+  }).catch(function(){ token=save; $("admErr").textContent="서버에 연결할 수 없습니다."; });
+}
+$("admLogin").addEventListener("click",function(){ tryLogin($("admPw").value.trim()); });
+$("admPw").addEventListener("keydown",function(e){ if(e.key==="Enter") tryLogin($("admPw").value.trim()); });
+
+/* ══════════ 라우터 (새로고침해도 현재 탭 유지) ══════════ */
+var ROUTES=["dash","journey","rules","sus","blocks","sources","logs","consult"];
+var TITLES={dash:"실시간 대시보드",journey:"세션 여정",rules:"감시 규칙",sus:"의심 IP·기기",blocks:"차단 관리",sources:"유입 경로",logs:"원본 로그",consult:"상담문의"};
+function route(){var h=(location.hash||"#/dash").replace(/^#\//,"");return ROUTES.indexOf(h)>=0?h:"dash";}
+var LOADERS={};
+function nav(){
+  var r=route();
+  document.querySelectorAll(".nav-item").forEach(function(el){el.classList.toggle("on",el.dataset.r===r);});
+  ROUTES.forEach(function(k){$("sec-"+k).style.display=k===r?"":"none";});
+  $("tbTitle").textContent=TITLES[r];
+  stopPoll(); if(r==="dash"&&$("autoRef").checked) startPoll();
+  if(LOADERS[r]) LOADERS[r]();
+}
+window.addEventListener("hashchange",nav);
+document.querySelectorAll(".nav-item").forEach(function(el){el.addEventListener("click",function(){location.hash="#/"+el.dataset.r;});});
+
+/* ══════════ 실시간 폴링 ══════════ */
+var pollT=null,pollBusy=false;
+function startPoll(){if(pollT)return;$("liveChip").style.display="";tick();pollT=setInterval(tick,5000);}
+function stopPoll(){if(pollT){clearInterval(pollT);pollT=null;}$("liveChip").style.display="none";}
+function tick(){
+  if(document.hidden||route()!=="dash"||pollBusy)return;
+  pollBusy=true;
+  api("dashboard").then(function(j){if(j.ok)renderDash(j);}).catch(function(){}).finally(function(){pollBusy=false;});
+}
+$("autoRef").addEventListener("change",function(){ if(this.checked&&route()==="dash")startPoll(); else stopPoll(); });
+document.addEventListener("visibilitychange",function(){ if(!document.hidden&&route()==="dash"&&$("autoRef").checked)tick(); });
+setInterval(function(){var d=new Date();$("clock").textContent=d.toLocaleTimeString("ko-KR",{hour12:false});},1000);
+
+function renderDash(j){
+  $("myIp").textContent=j.myIp||"-";
+  $("dActive").textContent=(j.active||[]).length;
+  $("dPv30").textContent=(j.t30||{}).pv||0;
+  $("dAd30").textContent=(j.t30||{}).ad||0;
+  $("dPv24").textContent=(j.t24||{}).pv||0;
+  $("dAd24").textContent=(j.t24||{}).ad||0;
+  $("dBlock").textContent=j.blockedNow||0;
+  $("nbdBlock").style.display=j.blockedNow?"":"none"; $("nbdBlock").textContent=j.blockedNow||0;
+  var ab=$("dActiveBody");
+  ab.innerHTML=(j.active||[]).length?j.active.map(function(r){
+    return "<tr class=\"clickable\" data-sid=\""+esc(r.sid)+"\"><td class=\"mono\">"+esc(r.ip)+"</td><td class=\"mono dim\">"+fpShort(r.fp)+"</td><td>"+srcLabel(r.src)+"</td><td>"+esc(r.kw||"-")+"</td><td class=\"mono\">"+(r.pages||1)+"</td><td class=\"mono\">"+dur(r.total_ms)+"</td><td class=\"mono\"><b>"+(r.score||0)+"</b></td><td>"+vB(r.verdict)+"</td><td class=\"dim\">"+(r.live_sec<5?"방금":"약 "+r.live_sec+"초 전")+"</td></tr>";
+  }).join(""):'<tr><td colspan="9" class="empty">현재 접속 중인 세션이 없습니다</td></tr>';
+  var sb=$("dStreamBody");
+  sb.innerHTML=(j.stream||[]).length?j.stream.map(function(r){
+    return "<tr><td class=\"mono dim\">"+esc(String(r.created_at||"").slice(11))+"</td><td class=\"mono\">"+esc(r.ip)+"</td><td>"+esc(r.path||"/")+"</td><td>"+(r.is_naver?'<span class="badge v-warn">광고</span>':'<span class="dim">직접/내부</span>')+"</td><td>"+esc(r.keyword||"-")+"</td><td class=\"mono\">"+(r.score||0)+"</td><td>"+esc(r.action||"")+"</td></tr>";
+  }).join(""):'<tr><td colspan="7" class="empty">데이터 없음</td></tr>';
+}
+$("dActiveBody").addEventListener("click",function(e){var tr=e.target.closest("[data-sid]");if(tr)openDetail(tr.dataset.sid);});
+$("btnReidx").addEventListener("click",function(){
+  if(!confirm("원본 로그를 기준으로 방문 세션을 재집계할까요?"))return;
+  var b=this;b.disabled=true;b.textContent="집계 중…";
+  api("reindex").then(function(j){b.disabled=false;b.textContent="누락 데이터 재집계";$("rMsg")&&0;alert(j.ok?("완료: "+(j.inserted||0)+"건 반영"+(j.next?" (계속하려면 다시 눌러주세요)":"")):("실패: "+(j.error||"?")));});
+});
+
+/* ══════════ 세션 여정 ══════════ */
+var jST={page:1,pages:1,total:0};
+function loadSessions(pg){
+  api("visits",{page:pg||1,per:20,days:+$("jDays").value,src:$("jSrc").value,verdict:$("jVerdict").value,q:$("jQ").value.trim()}).then(function(j){
+    if(!j.ok)return;
+    jST={page:j.page,pages:j.pages,total:j.total};
+    $("jBody").innerHTML=(j.list||[]).length?j.list.map(function(r){
+      return "<tr class=\"clickable\" data-sid=\""+esc(r.sid)+"\"><td class=\"mono dim\">"+esc(String(r.started_at).slice(5))+"</td><td class=\"mono\">"+esc(r.ip)+"</td><td class=\"mono dim\">"+fpShort(r.fp)+"</td><td>"+(r.is_ad?'<span class="badge v-warn">광고</span>':"직접/내부")+"</td><td>"+esc(r.kw||"-")+"</td><td class=\"mono\">"+(r.pages||1)+"</td><td class=\"mono\">"+dur(r.total_ms)+"</td><td class=\"mono\">"+(r.cum_ad||0)+"</td><td>"+vB(r.verdict)+"</td><td class=\"mono\"><b>"+(r.score||0)+"</b></td></tr>";
+    }).join(""):'<tr><td colspan="10" class="empty">조건에 맞는 세션이 없습니다</td></tr>';
+    pager($("jPager"),jST,loadSessions);
+  });
+}
+$("jGo").addEventListener("click",function(){loadSessions(1);});
+$("jQ").addEventListener("keydown",function(e){if(e.key==="Enter")loadSessions(1);});
+$("jBody").addEventListener("click",function(e){var tr=e.target.closest("[data-sid]");if(tr)openDetail(tr.dataset.sid);});
+
+function openDetail(sid){
+  api("detail",{sid:sid}).then(function(j){
+    if(!j.ok)return;
+    if(!j.visit){$("mBody").innerHTML='<div class="empty">세션을 찾을 수 없습니다</div>';$("modal").style.display="flex";return;}
+    var v=j.visit,st=(j.linked||{}).stat||{};
+    var maxD=1;(j.logs||[]).forEach(function(l){maxD=Math.max(maxD,l.dwell||0);});
+    var h='<div class="kv">'
+      +'<span class="k">IP <b class="mono">'+esc(v.ip)+"</b></span>"
+      +'<span class="k">기기 <b class="mono">'+esc(fpShort(v.fp))+"</b></span>"
+      +'<span class="k">유입 <b>'+(v.is_ad?"네이버 광고":"직접/내부")+"</b></span>"
+      +'<span class="k">검색어 <b>'+esc(v.kw||"-")+"</b></span>"
+      +'<span class="k">회선 <b>'+esc(v.org||"-")+"</b></span>"
+      +'<span class="k">위치 <b>'+esc(v.region||"-")+"</b></span>"
+      +'<span class="k">시작 <b class="mono">'+esc(v.started_at)+"</b></span>"
+      +'<span class="k">체류 <b>'+dur(v.total_ms)+"</b></span>"
+      +'<span class="k">페이지 <b>'+(v.pages||1)+"</b></span>"
+      +'<span class="k">판정 <b>'+vB(v.verdict)+" 점수 "+(v.score||0)+"</b></span>"
+      +"</div>";
+    h+='<div class="kv"><span class="k">동일 IP 누적 <b>'+(st.ips||0)+"세션 / 광고 "+(st.ad||0)+"</b></span>"
+      +'<span class="k">동일 기기 누적 <b>'+(st.fpn||0)+"세션</b></span>"
+      +'<span class="k">이 IP 전체 광고 <b>'+(st.ipn||0)+"세션</b></span></div>";
+    h+='<div class="hint" style="margin:2px 0 8px">막대 길이 = 그 페이지에서의 체류 시간 · <span class="jfirst">파란 굵게 = 광고 유입 입구 페이지</span></div>';
+    h+='<div class="jl">'+((j.logs||[]).length?j.logs.map(function(l,i){
+      var first=i===0&&l.ref&&l.ref.indexOf(location.host)<0;
+      var w=Math.max(2,Math.round((l.dwell||0)/maxD*92));
+      return '<div class="jrow"><span class="jt">'+esc(String(l.created_at||"").slice(11))+"</span>"
+        +'<span class="jp'+(first?" jfirst":"")+'" title="'+escA(l.ref)+'">'+esc(l.path||"/")+"</span>"
+        +'<div class="jbar"><i style="width:'+w+'%"></i><span>'+dur((l.dwell||0)*1000)+"</span></div>"
+        +'<span class="jmeta">'+(l.moved?"스크롤/클릭":"정적")+((l.act_ms||0)>0?" · 활동 "+Math.round(l.act_ms/1000)+"초":"")+"</span></div>";
+    }).join(""):'<div class="empty">이 세션의 페이지 기록이 없습니다</div>')+"</div>";
+    if(v.reasons)h+='<div class="hint" style="padding:10px 18px">판정 사유: '+esc(v.reasons)+"</div>";
+    $("mBody").innerHTML=h;
+    $("modal").style.display="flex";
+  });
+}
+$("mClose").addEventListener("click",function(){$("modal").style.display="none";});
+$("modal").addEventListener("click",function(e){if(e.target===this)this.style.display="none";});
+
+/* ══════════ 감시 규칙 ══════════ */
+var PRESETS={
+  lax:    {d7:{warn:3,block:5},d30:{warn:6,block:8},stage:{watch:65,warn:85,block:120},x:{blockHours:12,autoWhitelist:1}},
+  standard:{d7:{warn:2,block:3},d30:{warn:4,block:5},stage:{watch:55,warn:75,block:105},x:{blockHours:24,autoWhitelist:1}},
+  strict: {d7:{warn:2,block:2},d30:{warn:3,block:4},stage:{watch:45,warn:65,block:95},x:{blockHours:72,autoWhitelist:1}}
+};
+function fillRules(j){
+  $("rD7w").value=j.rule.d7.warn; $("rD7b").value=j.rule.d7.block;
+  $("rD30w").value=j.rule.d30.warn; $("rD30b").value=j.rule.d30.block;
+  $("rWatch").value=j.stage.watch; $("rWarn").value=j.stage.warn; $("rBlock").value=j.stage.block;
+  $("rHours").value=j.x.blockHours||24; $("rWL").checked=!!j.x.autoWhitelist;
+}
+LOADERS.rules=function(){api("rules").then(function(j){if(j.ok)fillRules(j);});};
+LOADERS.journey=function(){loadSessions(1);};
+LOADERS.sus=function(){loadSus(1);};
+LOADERS.blocks=loadBlocks;
+LOADERS.sources=loadSources;
+LOADERS.logs=function(){loadLogs(1);};
+document.querySelectorAll("[data-preset]").forEach(function(b){
+  b.addEventListener("click",function(){
+    var p=PRESETS[b.dataset.preset];
+    $("rD7w").value=p.d7.warn;$("rD7b").value=p.d7.block;$("rD30w").value=p.d30.warn;$("rD30b").value=p.d30.block;
+    $("rWatch").value=p.stage.watch;$("rWarn").value=p.stage.warn;$("rBlock").value=p.stage.block;
+    $("rHours").value=p.x.blockHours;$("rWL").checked=!!p.x.autoWhitelist;
+    $("rMsg").textContent="프리셋 적용됨 — 저장을 눌러 반영하세요.";
+  });
+});
+$("rSave").addEventListener("click",function(){
+  api("save_rules",{d7:{warn:+$("rD7w").value,block:+$("rD7b").value},d30:{warn:+$("rD30w").value,block:+$("rD30b").value},
+    stage:{watch:+$("rWatch").value,warn:+$("rWarn").value,block:+$("rBlock").value},
+    x:{blockHours:+$("rHours").value,autoWhitelist:$("rWL").checked?1:0}}).then(function(j){
+    $("rMsg").textContent=j.ok?"✓ 저장 완료 — 즉시 모든 판정에 반영되었습니다 ("+new Date().toLocaleTimeString("ko-KR",{hour12:false})+")":"저장 실패";
+  });
+});
+
+/* ══════════ 의심 IP·기기 ══════════ */
+var sST={page:1,pages:1,total:0};
+function loadSus(pg){
+  api("suspicious",{page:pg||1,per:20,days:+$("sDays").value}).then(function(j){
+    if(!j.ok)return;
+    sST={page:j.page,pages:j.pages,total:j.total};
+    $("sBody").innerHTML=(j.list||[]).length?j.list.map(function(r){
+      var rr=evalRulesUI(r.ad7,r.ad30);
+      return "<tr><td class=\"mono\">"+esc(r.ip)+"</td><td class=\"mono\">"+(r.sessions||0)+"</td><td class=\"mono\"><b>"+(r.ad_sessions||0)+"</b></td><td class=\"mono\">"+(r.ad7||0)+"</td><td class=\"mono\">"+(r.ad30||0)+"</td><td class=\"mono\">"+(r.devices||0)+"</td><td class=\"dim\">"+esc((r.org||"-")+" · "+(r.region||""))+"</td><td>"+vB(rr)+"</td><td>"
+        +"<button class=\"btn btn-xs btn-red\" data-blk=\""+esc(r.ip)+"\">차단</button> "
+        +"<button class=\"btn btn-xs\" data-alw=\""+esc(r.ip)+"\">허용</button></td></tr>";
+    }).join(""):'<tr><td colspan="9" class="empty">조건에 맞는 IP가 없습니다</td></tr>';
+    pager($("sPager"),sST,loadSus);
+  });
+}
+function evalRulesUI(a7,a30){
+  a7=a7||0;a30=a30||0;
+  var d7b=+$("rD7b").value||3,d30b=+$("rD30b").value||5,d7w=+$("rD7w").value||2,d30w=+$("rD30w").value||4;
+  if(a7>=d7b||a30>=d30b)return"block";
+  if(a7>=d7w||a30>=d30w)return"warn";
+  return"normal";
+}
+$("sGo").addEventListener("click",function(){loadSus(1);});
+$("sBody").addEventListener("click",function(e){
+  var b=e.target.closest("[data-blk]"),a=e.target.closest("[data-alw]");
+  if(b&&confirm(b.dataset.blk+" 을(를) 차단할까요?"))api("block",{ip:b.dataset.blk,hours:0}).then(function(){loadSus(sST.page);loadBlocks();});
+  if(a&&confirm(a.dataset.alw+" 을(를) 허용(화이트리스트)할까요?"))api("allow",{ip:a.dataset.alw}).then(function(){loadSus(sST.page);loadBlocks();});
+});
+
+/* ══════════ 차단 관리 ══════════ */
+function loadBlocks(){
+  api("blocked").then(function(j){
+    if(!j.ok)return;
+    $("bBody").innerHTML=(j.list||[]).length?j.list.map(function(r){
+      var exp=r.blocked_until?esc(r.blocked_until):"영구";
+      return "<tr><td class=\"mono\">"+esc(r.ip)+"</td><td>"+(r.mode==="allow"?'<span class="badge b-allow">허용</span>':'<span class="badge v-block">차단</span>')+"</td><td class=\"dim\">"+esc(r.reason||"")+"</td><td class=\"mono\">"+(r.score||0)+"</td><td class=\"mono\">"+(r.hit_count||0)+"회</td><td class=\"mono\">"+exp+"</td><td>"+(r.manual?'<span class="badge b-allow">수동</span>':'<span class="dim">자동</span>')+"</td><td><button class=\"btn btn-xs\" data-ub=\""+esc(r.ip)+"\">해제</button></td></tr>";
+    }).join(""):'<tr><td colspan="8" class="empty">차단·허용 이력이 없습니다</td></tr>';
+  });
+}
+$("bGo").addEventListener("click",loadBlocks);
+$("bBody").addEventListener("click",function(e){
+  var b=e.target.closest("[data-ub]");
+  if(b&&confirm(b.dataset.ub+" 의 차단/허용을 해제할까요?"))api("unblock",{ip:b.dataset.ub}).then(loadBlocks);
+});
+
+/* ══════════ 유입 경로 ══════════ */
+function decQs(qs){try{var p=new URLSearchParams(String(qs||""));var o=[];p.forEach(function(v,k){if(k!=="n_click"&&o.length<6)o.push(k+"="+v);});return o.join("  ");}catch(e){return String(qs||"");}}
+function loadSources(){
+  api("sources",{days:+$("srcDays").value}).then(function(j){
+    if(!j.ok)return;
+    $("srcBody").innerHTML=(j.sources||[]).length?j.sources.map(function(r){return "<tr><td><b>"+esc(r.src)+"</b></td><td class=\"mono\">"+(r.pv||0)+"회</td><td class=\"mono\">"+(r.ips||0)+"개</td></tr>";}).join(""):'<tr><td colspan="3" class="empty">데이터 없음</td></tr>';
+    $("srcKw").innerHTML=(j.keywords||[]).length?j.keywords.map(function(r){return "<tr><td><b>"+esc(r.keyword)+"</b></td><td class=\"mono\">"+(r.clicks||0)+"회</td><td>"+(r.avg_rank?("평균 <b class=\"mono\">"+r.avg_rank.toFixed(1)+"</b>위"):'<span class="dim">-</span>')+"</td><td class=\"mono dim\">"+esc(r.last||"")+"</td></tr>";}).join(""):'<tr><td colspan="4" class="empty">데이터 없음</td></tr>';
+    $("srcRecent").innerHTML=(j.recent||[]).length?j.recent.map(function(r){return "<tr><td class=\"mono dim\">"+esc(r.created_at)+"</td><td style=\"max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\">"+esc(r.ref||"직접방문")+"</td><td>"+esc(r.keyword||"-")+"</td><td class=\"mono dim\" style=\"max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\">"+esc(decQs(r.qs))+"</td></tr>";}).join(""):'<tr><td colspan="4" class="empty">데이터 없음</td></tr>';
+  });
+}
+$("srcGo").addEventListener("click",loadSources);
+
+/* ══════════ 원본 로그 ══════════ */
+var lST={page:1,pages:1,total:0};
+function loadLogs(pg){
+  api("logs",{page:pg||1,per:30,days:+$("lDays").value}).then(function(j){
+    if(!j.ok)return;
+    lST={page:j.page,pages:j.pages,total:j.total};
+    $("lBody").innerHTML=(j.list||[]).length?j.list.map(function(r){
+      return "<tr><td class=\"mono dim\">"+esc(r.created_at)+"</td><td class=\"mono\">"+esc(r.ip)+"</td><td class=\"mono dim\">"+fpShort(r.fp)+"</td><td>"+esc(r.path||"/")+"</td><td>"+(r.is_naver?'<span class="badge v-warn">광고</span>':'<span class="dim">'+esc(r.reason||"")+"</span>")+"</td><td>"+esc(r.keyword||"-")+"</td><td class=\"mono\">"+(r.dwell||0)+"초</td><td class=\"mono\">"+(r.score||0)+"</td><td>"+esc(r.action||"")+"</td></tr>";
+    }).join(""):'<tr><td colspan="9" class="empty">데이터 없음</td></tr>';
+    pager($("lPager"),lST,loadLogs);
+  });
+}
+$("lGo").addEventListener("click",function(){loadLogs(1);});
+
+/* ══════════ 상담문의 ══════════ */
+var cST={page:1,pages:1,total:0};
+function postCard(p){
+  var done=!!p.reply;
+  return '<div class="pcard" data-id="'+esc(p.id)+'"><div class="pt">'+esc(p.title||"")
+    +(done?'<span class="badge b-done">답변완료</span>':'<span class="badge v-watch">대기</span>')
+    +(p.is_secret?'<span class="badge b-allow">비밀글</span>':"")+"</div>"
+    +'<div class="pm">'+esc(p.author||"-")+" · "+esc(p.phone||"-")+" · "+esc(p.product||"-")+" · "+esc(p.created_at||"")+"</div>"
+    +'<div class="pc">'+esc(p.content)+"</div>"
+    +'<textarea placeholder="답변을 입력하세요">'+esc(p.reply||"")+"</textarea>"
+    +'<div class="row"><button class="btn btn-pri btn-xs" data-save>답변 저장</button><button class="btn btn-red btn-xs" data-delpost>삭제</button></div></div>';
+}
+LOADERS.consult=function(pg){loadPosts(pg||1);};
+function loadPosts(pg){
+  fetch(base+"/admin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:token,page:pg||1,per:10})})
+    .then(function(r){return r.json();}).then(function(j){
+      if(!j.ok){sessionStorage.removeItem("adm");$("loginBox").style.display="";$("app").style.display="none";$("admErr").textContent="비밀번호가 올바르지 않습니다.";return;}
+      cST={page:j.page||1,pages:j.pages||1,total:j.total||0};
+      $("admList").innerHTML=(j.list||[]).length?j.list.map(postCard).join(""):'<div class="empty">등록된 문의가 없습니다</div>';
+      pager($("admPager"),cST,loadPosts);
+    }).catch(function(){});
+}
+document.addEventListener("click",function(e){
+  var sv=e.target.closest("[data-save]");
+  if(sv){
+    var card=sv.closest(".pcard"),id=card.dataset.id,ta=card.querySelector("textarea"),rep=ta.value.trim();
+    if(rep.length<2){alert("답변을 2자 이상 입력해 주세요.");return;}
+    sv.disabled=true;sv.textContent="저장 중…";
+    fetch(base+"/posts/"+id+"/reply",{method:"POST",headers:{"content-type":"application/json","x-admin":token},body:JSON.stringify({reply:rep})})
       .then(function(r){return r.json();}).then(function(j){
-        if(!j.ok){ sessionStorage.removeItem("adm"); $("loginBox").style.display=""; $("admErr").textContent="비밀번호가 올바르지 않습니다."; return; }
-        $("loginBox").style.display="none";
-        var _sb=$("listBox"); if(_sb){ _sb.style.display="flex"; _sb.classList.add("is-on"); }
-        $("loginBox").style.display="none";
-        ST.post={page:j.page||1,pages:j.pages||1,total:j.total||0};
-        $("admList").innerHTML = (j.list||[]).length ? j.list.map(postCard).join("") : '<div class="card">등록된 문의가 없습니다.</div>';
-        pager($("admPager"),ST.post,loadPosts);
-      }).catch(function(){ $("admErr").textContent="서버에 연결할 수 없습니다."; });
-  }
-  document.addEventListener("click", function(e){
-    var save=e.target.closest("[data-save]");
-    if(save){
-      var card=save.closest(".card"), id=card.dataset.id, reply=card.querySelector("textarea").value.trim();
-      if(reply.length<2){ alert("답변을 2자 이상 입력해 주세요."); return; }
-      save.disabled=true; save.textContent="저장 중…";
-      fetch(base+"/posts/"+id+"/reply",{method:"POST",headers:{"content-type":"application/json","x-admin":token},body:JSON.stringify({reply:reply})})
-        .then(function(r){return r.json();}).then(function(j){
-          save.disabled=false; save.textContent="답변 저장";
-          if(!j.ok){ alert("저장 실패: "+(j.error||"")); return; }
-          card.querySelector(".ok").style.display="";
-          var b=card.querySelector(".badge:not(.b-ok)"); if(b){ b.className="badge b-ok"; b.textContent="답변완료"; }
-        });
-      return;
-    }
-    var del=e.target.closest("[data-delpost]");
-    if(del){
-      var c2=del.closest(".card"), id2=c2.dataset.id;
-      var tt=(c2.querySelector(".tt")||{}).textContent||"";
-      if(!confirm("이 문의를 삭제할까요?\n\n"+tt+"\n\n삭제 후 되돌릴 수 없습니다.")) return;
-      del.disabled=true; del.textContent="삭제 중…";
-      fetch(base+"/posts/"+id2+"/admin-delete",{method:"POST",headers:{"content-type":"application/json","x-admin":token},body:"{}"})
-        .then(function(r){return r.json();}).then(function(j){
-          del.disabled=false; del.textContent="삭제";
-          if(!j.ok){ alert("삭제 실패: "+(j.error||"")); return; }
-          c2.style.opacity="0"; setTimeout(function(){ loadPosts(ST.post.page); },180);
-        }).catch(function(){ del.disabled=false; del.textContent="삭제"; });
-    }
-  });
-
-  /* ───────── 요약 ───────── */
-  function loadSummary(){
-    var d=+$("sumDays").value;
-    fetch("/api/smartlog",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:token,op:"summary",days:d})})
-      .then(function(r){return r.json();}).then(function(j){
-        if(!j.ok) return;
-        var s=j.stat||{}, pv=j.pv||{};
-        var ad=s.ad||0, adMs=s.ad_ms||0;
-        var avg = ad ? (adMs/ad/1000) : 0;
-        var bounce = ad ? Math.round((s.bounce||0)/ad*100) : 0;
-        function card(l,v,h){ return '<div class="stat"><div class="l">'+l+'</div><div class="v">'+v+'</div>'+(h?'<div class="h">'+h+'</div>':'')+'</div>'; }
-        rxPaint(j.rx);
-        $("sumCards").innerHTML =
-            card("방문 수", (s.visits||0)+"회", "페이지 이동 제외")
-          + card("광고 방문", ad+"회", "전체의 "+(s.visits?Math.round(ad/s.visits*100):0)+"%")
-          + card("광고 평균 체류", dur(avg*1000), "참고 지표 · 판정 미반영")
-          + card("즉시 이탈률", bounce+"%", "참고 지표 · 판정 미반영")
-          + card("의심·차단", ((s.warned||0)+(s.blocked||0))+"건", "주의 "+(s.watched||0)+"건")
-          + card("페이지뷰", (pv.pv||0)+"회", "내부이동 "+(pv.internal||0)+"회")
-          + card("고유 IP", (s.ips||0)+"개", "기기 "+(s.devices||0)+"대")
-          + card("현재 차단 IP", (j.blockedNow||0)+"개", "");
+        sv.disabled=false;sv.textContent="답변 저장";
+        if(j.ok){var b=card.querySelector(".badge:not(.b-allow):not(.b-done)");if(b){b.className="badge b-done";b.textContent="답변완료";}}
+        else alert("저장 실패: "+(j.error||""));
       });
+    return;
   }
-  $("sumReload") && $("sumReload").addEventListener("click", loadSummary);
-  $("sumDays") && $("sumDays").addEventListener("change", loadSummary);
-  $("sumCsv") && $("sumCsv").addEventListener("click", function(){
-    api("export",{days:+$("sumDays").value}).then(function(j){
-      if(!j.ok) return alert("내려받기 실패");
-      var blob=new Blob(["\ufeff"+j.csv],{type:"text/csv;charset=utf-8"});
-      var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
-      a.download="부정클릭_"+new Date().toISOString().slice(0,10)+".csv"; a.click();
-    });
-  });
+  var dl=e.target.closest("[data-delpost]");
+  if(dl){
+    var c2=dl.closest(".pcard"),id2=c2.dataset.id;
+    if(!confirm("이 문의를 삭제할까요? 되돌릴 수 없습니다."))return;
+    dl.disabled=true;
+    fetch(base+"/posts/"+id2+"/admin-delete",{method:"POST",headers:{"content-type":"application/json","x-admin":token},body:"{}"})
+      .then(function(r){return r.json();}).then(function(j){if(j.ok)loadPosts(cST.page);else{dl.disabled=false;alert("삭제 실패");}});
+  }
+});
 
-  /* ───────── 재집계 ───────── */
-  var rxFrom="";
-  $("rxStart") && $("rxStart").addEventListener("click", function(){
-    var btn=this; btn.disabled=true; rxFrom=""; var total=0;
-    function step(){
-      fetch("/api/smartlog",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:token,op:"reindex",from:rxFrom})})
-        .then(function(r){return r.json();}).then(function(j){
-          if(!j.ok){ $("rxMsg").textContent="실패: "+(j.error||""); btn.disabled=false; return; }
-          total += (j.inserted||0);
-          $("rxMsg").textContent = "처리 " + total + "건 · " + (j.to||"");
-          $("rxBar").style.width = j.done ? "100%" : "60%";
-          if(!j.done && j.next){ rxFrom=j.next; setTimeout(step, 200); }
-          else { $("rxMsg").textContent = "완료 · 세션 " + total + "건 재집계"; $("rxBar").style.width="100%"; btn.disabled=false; loadSummary(); }
-        }).catch(function(){ $("rxMsg").textContent="네트워크 오류"; btn.disabled=false; });
-    }
-    step();
-  });
-
-  /* ───────── 방문 목록 ───────── */
-  function verdictBadge(v){
-    if(v==="block") return '<span class="badge b-warn">차단</span>';
-    if(v==="warn") return '<span class="badge b-warn">의심</span>';
-    if(v==="watch") return '<span class="badge b-watch">주의</span>';
-    return '<span class="badge b-ok">정상</span>';
-  }
-  function lastCell(t){
-    if(!t) return '<span style="color:#c0c3cc">-</span>';
-    var ms = Date.parse(String(t).replace(" ","T")+"+09:00");
-    var gap = (Date.now() - ms) / 60000;
-    var hh = String(t).slice(11,16);
-    if(gap >= 0 && gap < 5) return '<span style="color:#0a9d58;font-weight:900">● 활동 중</span> <span style="color:#9aa0b0">'+hh+'</span>';
-    return '<span style="color:#8b90a0">'+hh+'</span>';
-  }
-  function rxPaint(rx){
-    var m=$("rxMsg"), b=$("rxBar"); if(!m||!b||!rx) return;
-    if(rx.msg){ m.textContent = rx.msg; b.style.width="100%"; return; }
-    if(rx.done){ m.textContent = "자동 재집계 완료 · " + String(rx.end||"").slice(0,16) + " 까지 반영"; b.style.width="100%"; return; }
-    m.textContent = "자동 재집계 중 · " + String(rx.from||"").slice(0,10) + " ~ " + String(rx.end||"").slice(0,10) + " (페이지를 열 때마다 이어서 처리)";
-    b.style.width="55%";
-  }
-  function loadVisits(pg){
-    var body={password:token,op:"visits",days:+$("vDays").value,src:$("vSrc").value,verdict:$("vVd").value,q:$("vQ").value.trim(),page:pg||1,per:20};
-    fetch("/api/smartlog",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
-      .then(function(r){return r.json();}).then(function(j){
-        if(!j.ok) return;
-        rxPaint(j.rx);
-        ST.visit={page:j.page||1,pages:j.pages||1,total:j.total||0};
-        var l=j.list||[];
-        $("vBody").innerHTML = l.length ? l.map(function(x){
-          return '<tr data-sid="'+esc(x.sid)+'" style="cursor:pointer">'
-            +'<td style="color:#8b90a0;font-size:12px;white-space:nowrap">'+esc(dt(x.started_at))+'</td>'
-            +'<td>'+(x.is_ad?'<span class="badge b-ad">광고</span>':'<span class="badge">직접</span>')
-              +(x.kw?'<div style="font-size:11px;color:#8b90a0;font-weight:700;margin-top:4px;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(x.kw)+'">“'+esc(x.kw)+'”</div>':'')+'</td>'
-            +'<td class="mono">'+esc(x.ip)+'</td>'
-            +'<td style="font-size:11.5px;color:#6b7080;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(x.org||"")+'">'+esc(x.org||"-")+'</td>'
-            +'<td style="font-size:11.5px;color:#6b7080;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(x.region||"")+'">'+esc(x.region||"-")+'</td>'
-            +'<td class="mono" style="color:#9aa0b0">'+esc(String(x.fp||"").slice(0,10)||"-")+'</td>'
-            +'<td style="text-align:center;font-weight:800">'+(x.pages||1)+'</td>'
-            +'<td style="font-weight:800;color:'+((x.total_ms||0)<3000?"#e03c35":"#3b3e47")+'">'+dur(x.total_ms)+'</td>'
-            +'<td style="font-size:11.5px;white-space:nowrap">'+lastCell(x.last_at)+'</td>'
-            +'<td style="text-align:center;font-size:11.5px;white-space:nowrap"><b style="color:#4a5fc8">광고 '+(x.cum_ad||0)+'</b><span style="color:#9aa0b0"> · 직접 '+(x.cum_direct||0)+'</span></td>'
-            +'<td>'+verdictBadge(x.verdict)+'</td>'
-            +'<td style="text-align:center;color:#8b90a0;font-weight:700">'+(x.score||0)+'</td></tr>';
-        }).join("") : '<tr><td colspan="12" style="padding:22px;text-align:center;color:#9aa0b0">기록이 없습니다.</td></tr>';
-        pager($("vPager"),ST.visit,loadVisits);
-      });
-  }
-  $("vGo") && $("vGo").addEventListener("click", function(){ loadVisits(1); });
-  function openDetail(sid){
-    api("detail",{sid:sid,days:+$("vDays").value}).then(function(j){
-      if(!j.ok||!j.visit){ return; }
-      var v=j.visit, l=j.logs||[], lk=j.linked||{}, rs=lk.rows||[], st=lk.stat||{};
-      $("detailBody").innerHTML =
-          '<div class="card" style="box-shadow:none">'
-        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px">'
-        + '<div><b>IP</b> <span class="mono">'+esc(v.ip)+'</span></div>'
-        + '<div><b>기기</b> <span class="mono">'+esc(String(v.fp||"-").slice(0,14))+'</span></div>'
-        + '<div><b>유입</b> '+(v.is_ad?"광고":"직접/검색")+'</div>'
-        + '<div><b>판정</b> '+verdictBadge(v.verdict)+'</div>'
-        + '<div><b>총 체류</b> '+dur(v.total_ms)+'</div>'
-        + '<div><b>페이지</b> '+(v.pages||1)+'개</div>'
-        + '<div><b>위치</b> '+esc(v.region||"-")+'</div>'
-        + '<div><b>검색어</b> '+(v.kw?'“'+esc(v.kw)+'”':'-')+'</div>'
-        + '</div>'
-        + (v.reasons?'<p class="hint">사유 · '+esc(v.reasons)+'</p>':'')
-        + '</div>'
-        + '<div style="margin-top:18px"><b style="font-size:13px">이 방문의 페이지 흐름</b></div>'
-        + '<ul class="tl">' + l.map(function(x){
-            return '<li><div class="p">'+esc(x.path||"/")+'</div>'
-              +'<div class="m">'+esc(dt(x.created_at))+' · '+(x.act_ms?(Math.round(x.act_ms/1000)+"초"):(x.dwell!=null?x.dwell+"초":"-"))
-              +' · '+esc(x.reason||"")+(x.keyword?' · '+esc(x.keyword):'')+'</div></li>';
-          }).join("") + '</ul>'
-        + '<div style="margin-top:22px"><b style="font-size:13px">연계 접속 기록</b>'
-        + '<p class="hint" style="margin-top:5px">이 IP로 들어온 접속 전부와, 이 IP를 쓴 기기가 <b>다른 IP로</b> 들어온 접속까지 합쳐서 보여줍니다. 줄을 누르면 그 방문으로 이동합니다.</p>'
-        + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px">'
-        + '<span class="badge">이 IP '+(st.ipn||0)+'회</span>'
-        + '<span class="badge">연계 기기 '+(st.fpn||0)+'대</span>'
-        + '<span class="badge">연계 IP '+(st.ips||0)+'개</span>'
-        + '<span class="badge b-ad">광고 '+(st.ad||0)+' · 전체 '+(st.total||0)+'회</span>'
-        + '</div>'
-        + (st.first?'<div style="font-size:11px;color:#9aa0b0;margin-bottom:8px">'+esc(String(st.first).slice(0,16))+' ~ '+esc(String(st.last).slice(0,16))
-          +(st.total>rs.length?' · 최근 '+rs.length+'건만 표시':'')+'</div>':'')
-        + '<div class="tw" style="max-height:46vh;overflow:auto;border:1px solid #eceef3;border-radius:10px">'
-        + '<table style="font-size:11px"><thead><tr><th>시각</th><th>IP</th><th>기기</th><th>관계</th><th>유입</th><th>판정</th></tr></thead><tbody>'
-        + rs.map(function(x){
-            var hit = String(x.sid)===String(v.sid);
-            var rc = x.rel==="기기"?"#4a5fc8":x.rel==="IP"?"#8b90a0":"#c7cbd6";
-            return '<tr data-lsid="'+esc(x.sid)+'" style="cursor:pointer'+(hit?';background:#f1f3ff':'')+'">'
-              +'<td style="white-space:nowrap;font-size:10.5px;color:#8b90a0">'+esc(String(x.started_at||"").slice(5,16))
-                +(x.kw?'<div style="color:#b0b5c2;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(x.kw)+'">“'+esc(x.kw)+'”</div>':'')+'</td>'
-              +'<td class="mono" style="font-size:10.5px">'+esc(x.ip)+'</td>'
-              +'<td class="mono" style="font-size:10.5px;color:#9aa0b0">'+esc(String(x.fp||"-").slice(0,6))+'</td>'
-              +'<td style="text-align:center;font-weight:800;color:'+rc+'">'+x.rel+'</td>'
-              +'<td style="text-align:center">'+(x.is_ad?'<span style="color:#4a5fc8;font-weight:800">광고</span>':'<span style="color:#9aa0b0">직접</span>')+'</td>'
-              +'<td>'+verdictBadge(x.verdict)+'</td></tr>';
-          }).join("")
-        + '</tbody></table></div></div>';
-      $("detail").classList.add("is-on");
-      $("detail").querySelector(".body").scrollTop = 0;
-    });
-  }
-  $("vBody") && $("vBody").addEventListener("click", function(e){
-    var tr=e.target.closest("[data-sid]"); if(!tr) return;
-    openDetail(tr.dataset.sid);
-  });
-  $("detailBody") && $("detailBody").addEventListener("click", function(e){
-    var tr=e.target.closest("[data-lsid]"); if(!tr) return;
-    openDetail(tr.dataset.lsid);
-  });
-  document.addEventListener("click", function(e){ if(e.target.closest("[data-close-detail]")) $("detail").classList.remove("is-on"); });
-
-  /* ───────── 의심 IP ───────── */
-  function loadSus(pg){
-    var body={password:token,op:"suspicious",days:+$("sDays").value,page:pg||1,per:20};
-    fetch("/api/smartlog",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
-      .then(function(r){return r.json();}).then(function(j){
-        if(!j.ok) return;
-        ST.sus={page:j.page||1,pages:j.pages||1,total:j.total||0};
-        var l=j.list||[];
-        $("sBody").innerHTML = l.length ? l.map(function(x){
-          var st=x.state||"observe";
-          var bg=st==="block"?"#fdecec":st==="warn"?"#fff4e5":"#eef0f5";
-          var fg=st==="block"?"#c2312a":st==="warn"?"#a05a00":"#6b7080";
-          var nm=st==="block"?"영구차단":st==="warn"?"경고":"관찰";
-          var h7=st==="block"?"#c2312a":st==="warn"?"#a05a00":"#6b7080";
-          return '<tr><td class="mono" style="font-weight:800">'+esc(x.ip)+'</td>'
-            +'<td style="text-align:center"><span class="badge" style="background:'+bg+';color:'+fg+';border-color:'+bg+';font-weight:800">'+nm+'</span></td>'
-            +'<td style="text-align:center;font-weight:900;color:'+h7+'">'+(x.ad7||0)+'/3</td>'
-            +'<td style="text-align:center;font-weight:800">'+(x.ad30||0)+'/5</td>'
-            +'<td style="text-align:center;font-size:11.5px;white-space:nowrap"><b style="color:#4a5fc8">광고 '+(x.cum_ad||0)+'</b><span style="color:#9aa0b0"> · 직접 '+(x.cum_direct||0)+'</span></td>'
-            +'<td style="text-align:center">'+(x.devices||0)+'</td>'
-            +'<td style="font-size:11.5px;color:#6b7080;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc((x.org||"")+" / "+(x.region||""))+'">'+esc(x.org||"-")+'</td>'
-            +'<td style="font-size:11.5px;color:#9aa0b0">'+esc(String(x.last||"").slice(5,16))+'</td>'
-            +'<td style="white-space:nowrap"><button type="button" class="btn btn-danger" data-blk="'+esc(x.ip)+'" style="height:30px;font-size:11.5px;padding:0 10px">차단</button> '
-            +'<button type="button" class="btn btn-line" data-alw="'+esc(x.ip)+'" style="height:30px;font-size:11.5px;padding:0 10px">해제</button></td></tr>';
-        }).join("") : '<tr><td colspan="9" style="padding:22px;text-align:center;color:#9aa0b0">기준에 해당하는 IP가 없습니다.</td></tr>';
-        pager($("sPager"),ST.sus,loadSus);
-      });
-  }
-  function loadAsn(){
-    fetch("/api/smartlog",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:token,op:"asn",days:+$("sDays").value})})
-      .then(function(r){return r.json();}).then(function(j){
-        if(!j.ok) return;
-        var l=j.list||[];
-        $("asBody").innerHTML = l.length ? l.map(function(x){
-          var col = x.top>=75?"#e03c35":x.top>=45?"#c47f00":"#6b7080";
-          return '<tr><td style="font-weight:800;font-size:12.5px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(x.org||"")+'">'+esc(x.org||"확인 불가")+'</td>'
-            +'<td style="text-align:center;font-weight:900;color:#4a5fc8">'+(x.ad_sessions||0)+'</td>'
-            +'<td style="text-align:center;font-weight:800">'+(x.ips||0)+'</td>'
-            +'<td style="text-align:center">'+(x.devices||0)+'</td>'
-            +'<td style="text-align:center;font-weight:900;color:'+col+'">'+(x.top||0)+'</td>'
-            +'<td style="font-size:12px;color:#8b90a0">'+esc(x.region||"-")+'</td>'
-            +'<td style="font-size:11.5px;color:#9aa0b0">'+esc(String(x.last||"").slice(5,16))+'</td></tr>';
-        }).join("") : '<tr><td colspan="7" style="padding:22px;text-align:center;color:#9aa0b0">회선 반복이 없습니다.</td></tr>';
-      });
-  }
-  function loadDev(){
-    fetch("/api/smartlog",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:token,op:"devices"})})
-      .then(function(r){return r.json();}).then(function(j){
-        if(!j.ok) return;
-        var l=j.list||[], el=$("dBody"); if(!el) return;
-        el.innerHTML = l.length ? l.map(function(x){
-          var st=x.state||"observe";
-          var bg=st==="block"?"#fdecec":st==="warn"?"#fff4e5":"#eef0f5";
-          var fg=st==="block"?"#c2312a":st==="warn"?"#a05a00":"#6b7080";
-          var nm=st==="block"?"영구차단":st==="warn"?"경고":"관찰";
-          return '<tr><td class="mono" style="color:#6b7080">'+esc(String(x.dev||"").slice(0,12))+'</td>'
-            +'<td style="text-align:center"><span class="badge" style="background:'+bg+';color:'+fg+';border-color:'+bg+';font-weight:800">'+nm+'</span></td>'
-            +'<td style="text-align:center;font-weight:900;color:'+fg+'">'+(x.ad7||0)+'/3</td>'
-            +'<td style="text-align:center;font-weight:800">'+(x.ad30||0)+'/5</td>'
-            +'<td style="text-align:center;font-weight:800;color:#4a5fc8">'+(x.ips||0)+'</td>'
-            +'<td style="font-size:11.5px;color:#6b7080;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.org||"-")+'</td>'
-            +'<td style="font-size:11.5px;color:#9aa0b0">'+esc(String(x.last||"").slice(5,16))+'</td></tr>';
-        }).join("") : '<tr><td colspan="7" style="padding:22px;text-align:center;color:#9aa0b0">기기 반복이 없습니다.</td></tr>';
-      });
-  }
-  $("sGo") && $("sGo").addEventListener("click", function(){ loadSus(1); loadAsn(); loadDev(); });
-  $("sBody") && $("sBody").addEventListener("click", function(e){
-    var b=e.target.closest("[data-blk]"), a=e.target.closest("[data-alw]");
-    if(b){ api("block",{ip:b.dataset.blk,hours:24}).then(function(){ loadSus(ST.sus.page); }); }
-    if(a){ api("allow",{ip:a.dataset.alw}).then(function(){ loadSus(ST.sus.page); }); }
-  });
-
-  /* ───────── 차단 관리 ───────── */
-  function loadBlocked(){
-    api("blocked",{}).then(function(j){
-      if(!j.ok) return;
-      var l=j.list||[];
-      $("bBody").innerHTML = l.length ? l.map(function(x){
-        return '<tr><td class="mono" style="font-weight:800">'+esc(x.ip)+'</td>'
-          +'<td>'+(x.mode==="allow"?'<span class="badge b-ok">허용</span>':'<span class="badge b-warn">차단</span>')+'</td>'
-          +'<td style="font-size:12px;color:#6b7080">'+esc(x.reason||"-")+'</td>'
-          +'<td style="font-size:12px;color:#8b90a0">'+(x.blocked_until?esc(x.blocked_until.slice(5,16)):"영구")+'</td>'
-          +'<td style="font-size:11.5px;color:#9aa0b0">'+(x.manual?"수동":"자동")+'</td>'
-          +'<td><button type="button" class="btn btn-line" data-unblk="'+esc(x.ip)+'" style="height:30px;font-size:11.5px;padding:0 10px">해제</button></td></tr>';
-      }).join("") : '<tr><td colspan="6" style="padding:22px;text-align:center;color:#9aa0b0">등록된 IP가 없습니다.</td></tr>';
-    });
-  }
-  $("bReload") && $("bReload").addEventListener("click", loadBlocked);
-  $("bBlock") && $("bBlock").addEventListener("click", function(){
-    var ip=$("bIp").value.trim(); if(!ip) return;
-    api("block",{ip:ip,hours:+$("bHour").value}).then(function(j){ $("bMsg").textContent=j.ok?"차단했습니다: "+ip:"실패"; $("bMsg").style.color=j.ok?"#0a9d58":"#e03c35"; loadBlocked(); });
-  });
-  $("bAllow") && $("bAllow").addEventListener("click", function(){
-    var ip=$("bIp").value.trim(); if(!ip) return;
-    api("allow",{ip:ip}).then(function(j){ $("bMsg").textContent=j.ok?"허용했습니다: "+ip:"실패"; $("bMsg").style.color=j.ok?"#0a9d58":"#e03c35"; loadBlocked(); });
-  });
-  $("bReset") && $("bReset").addEventListener("click", function(){
-    if(!confirm("모든 접속 기록과 방문 집계를 삭제할까요? 되돌릴 수 없습니다.")) return;
-    api("reset",{}).then(function(j){ $("bMsg").textContent=j.ok?"삭제했습니다.":"실패"; loadBlocked(); });
-  });
-  $("bBody") && $("bBody").addEventListener("click", function(e){
-    var b=e.target.closest("[data-unblk]"); if(!b) return;
-    api("unblock",{ip:b.dataset.unblk}).then(function(){ loadBlocked(); });
-  });
-
-  /* ───────── 원본 로그 ───────── */
-  function loadRaw(pg){
-    var body={password:token,op:"logs",days:+$("rDays").value,page:pg||1,per:30};
-    fetch("/api/smartlog",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
-      .then(function(r){return r.json();}).then(function(j){
-        if(!j.ok) return;
-        ST.raw={page:j.page||1,pages:j.pages||1,total:j.total||0};
-        var l=j.list||[];
-        $("rBody").innerHTML = l.length ? l.map(function(x){
-          return '<tr><td style="color:#8b90a0;font-size:11.5px;white-space:nowrap">'+esc(String(x.created_at||"").slice(5,16))+'</td>'
-            +'<td class="mono">'+esc(x.ip)+'</td>'
-            +'<td class="mono" style="color:#9aa0b0">'+esc(String(x.fp||"").slice(0,8)||"-")+'</td>'
-            +'<td style="font-size:12px;color:#6b7080;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.path||"/")+'</td>'
-            +'<td style="font-size:11.5px">'+(x.is_naver?'<span class="badge b-ad">광고</span>':esc(x.reason||"-"))+'</td>'
-            +'<td style="font-size:11.5px;color:#6b7080">'+esc(x.keyword||"-")+'</td>'
-            +'<td style="font-size:11.5px;color:#8b90a0">'+(x.act_ms?Math.round(x.act_ms/1000)+"초":(x.dwell!=null?x.dwell+"초":"-"))+'</td>'
-            +'<td style="text-align:center;color:#8b90a0">'+(x.score||0)+'</td></tr>';
-        }).join("") : '<tr><td colspan="11" style="padding:22px;text-align:center;color:#9aa0b0">기록이 없습니다.</td></tr>';
-        pager($("rPager"),ST.raw,loadRaw);
-      });
-  }
-  $("rGo") && $("rGo").addEventListener("click", function(){ loadRaw(1); });
-
-    /* ───────── 유입 경로 ───────── */
-  function escH(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function decQs(s){ try{ return decodeURIComponent(String(s||'')); }catch(e){ return String(s||''); } }
-  function loadSources(){
-    fetch("/api/smartlog",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:token,op:"sources",days:+$("srcDays").value})})
-      .then(function(r){ return r.json(); }).then(function(j){
-        if(!j.ok) return;
-        function empty(n){ return '<tr><td colspan="'+n+'" style="padding:18px;text-align:center;color:#9aa0b0">데이터 없음</td></tr>'; }
-        $("srcBody").innerHTML = (j.sources&&j.sources.length)
-          ? j.sources.map(function(r){ return '<tr><td><b>'+escH(r.src)+'</b></td><td>'+(r.pv||0)+'회</td><td>'+(r.ips||0)+'개</td></tr>'; }).join('')
-          : empty(3);
-        $("srcKw").innerHTML = (j.keywords&&j.keywords.length)
-          ? j.keywords.map(function(r){ return '<tr><td><b>'+escH(r.keyword)+'</b></td><td>'+r.clicks+'회</td><td>'+(r.avg_rank?('평균 '+r.avg_rank.toFixed(1)+'위'):'-')+'</td><td style="white-space:nowrap">'+escH(r.last)+'</td></tr>'; }).join('')
-          : empty(4);
-        $("srcRecent").innerHTML = (j.recent&&j.recent.length)
-          ? j.recent.map(function(r){ return '<tr><td style="white-space:nowrap;font-size:12px">'+escH(r.created_at)+'</td><td>'+escH(r.ref||'직접방문')+'</td><td>'+escH(r.keyword||'-')+'</td><td style="max-width:380px;word-break:break-all;font-size:11.5px;color:#6b7080">'+escH(decQs(r.qs))+'</td></tr>'; }).join('')
-          : empty(4);
-      });
-  }
-  $("srcGo") && $("srcGo").addEventListener("click", loadSources);
-  $("srcDays") && $("srcDays").addEventListener("change", loadSources);
-
-/* ───────── 탭 ───────── */
-  document.querySelectorAll(".tab").forEach(function(t){
-    t.addEventListener("click", function(){
-      document.querySelectorAll(".tab").forEach(function(x){ x.classList.remove("is-on"); });
-      t.classList.add("is-on");
-      var pt=document.getElementById("pageTitle");
-      if(pt){ pt.textContent=(t.getAttribute("data-label")||t.textContent).trim(); }
-      var k=t.dataset.tab;
-      [["post","tabPost"],["sum","tabSum"],["visit","tabVisit"],["sus","tabSus"],["block","tabBlock"],["raw","tabRaw"],["src","tabSrc"]].forEach(function(p){
-        var el=$(p[1]); if(el) el.style.display = (p[0]===k?"":"none");
-      });
-      if(k==="sum") loadSummary();
-      if(k==="visit") loadVisits(1);
-      if(k==="sus"){ loadSus(1); loadAsn(); }
-      if(k==="block") loadBlocked();
-      if(k==="raw") loadRaw(1);
-      if(k==="src") loadSources();
-    });
-  });
-
-  /* ───────── 로그인 ───────── */
-  $("admLogin").addEventListener("click", function(){
-    token=$("admPw").value; sessionStorage.setItem("adm",token); $("admErr").textContent="";
-    loadPosts(1);
-  });
-  $("admPw").addEventListener("keydown", function(e){ if(e.key==="Enter") $("admLogin").click(); });
-  if(token) loadPosts(1);
-})();
+/* ══════════ 시작 ══════════ */
+if(token){
+  api("rules").then(function(j){
+    if(j.ok){$("loginBox").style.display="none";$("app").style.display="";nav();}
+    else{sessionStorage.removeItem("adm");token="";$("admErr").textContent="다시 로그인해 주세요.";}
+  }).catch(function(){token="";$("admErr").textContent="";});
+}else{
+  $("admErr").textContent="";
+}
 </script>
 </body>
 </html>
