@@ -95,6 +95,10 @@ tbody tr.clickable:hover{background:#f7f9fd}
 .rf input[type=number]{width:74px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;font-family:var(--mono);font-size:13px}
 .rf .unit{font-size:12px;color:var(--tx3);margin-left:5px}
 .preset button{margin-right:6px}
+.rline{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.rline:last-child{margin-bottom:0}
+.rline .rl{width:58px;flex:none;font-size:12.5px;color:var(--tx)}
+.rline .rl-block{color:var(--bad);font-weight:700}
 /* ─── 상담 ─── */
 .pcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
 .pcard .pt{font-weight:700;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -164,7 +168,7 @@ tbody tr.clickable:hover{background:#f7f9fd}
     </div>
     <div class="panel">
       <div class="ph">지금 접속 중인 세션<span class="sp hint">하트비트 기반 · 5초마다 갱신</span><button class="btn btn-xs" id="btnReidx">누락 데이터 재집계</button></div>
-      <div style="overflow:auto"><table><thead><tr><th>IP</th><th>기기지문</th><th>유입</th><th>검색어</th><th>페이지</th><th>체류</th><th>점수</th><th>판정</th><th>활동</th></tr></thead><tbody id="dActiveBody"><tr><td colspan="9" class="empty">데이터 없음</td></tr></tbody></table></div>
+      <div style="overflow:auto"><table><thead><tr><th>IP</th><th>기기지문</th><th>유입</th><th>검색어</th><th>시작</th><th>페이지</th><th>체류</th><th>점수</th><th>판정</th><th>활동</th></tr></thead><tbody id="dActiveBody"><tr><td colspan="9" class="empty">데이터 없음</td></tr></tbody></table></div>
     </div>
     <div class="panel">
       <div class="ph">실시간 접속 스트림<span class="sp hint">모든 페이지뷰가 순서대로 기록됩니다 (최근 40건)</span></div>
@@ -198,16 +202,18 @@ tbody tr.clickable:hover{background:#f7f9fd}
       </div>
       <div class="rgrid">
         <div class="rf"><div class="lb">7일 내 광고 클릭 — 같은 IP·기기</div>
-          경고 <input type="number" id="rD7w" min="1"> 회 이상 · 영구차단 <input type="number" id="rD7b" min="1"> 회 이상</div>
+          <div class="rline"><span class="rl">경고</span><input type="number" id="rD7w" min="1"><span class="unit">회 이상</span></div>
+          <div class="rline"><span class="rl rl-block">영구차단</span><input type="number" id="rD7b" min="1"><span class="unit">회 이상</span></div></div>
         <div class="rf"><div class="lb">30일 내 광고 클릭 — 같은 IP·기기</div>
-          경고 <input type="number" id="rD30w" min="1"> 회 이상 · 영구차단 <input type="number" id="rD30b" min="1"> 회 이상</div>
-        <div class="rf"><div class="lb">위험 점수 기준</div>
-          주시 <input type="number" id="rWatch" min="1"> · 경고 <input type="number" id="rWarn" min="1"> · 차단 <input type="number" id="rBlock" min="1"></div>
-        <div class="rf"><div class="lb">임시 차단 지속 시간</div>
-          <input type="number" id="rHours" min="1"> <span class="unit">시간 (고점수 차단 시)</span></div>
+          <div class="rline"><span class="rl">경고</span><input type="number" id="rD30w" min="1"><span class="unit">회 이상</span></div>
+          <div class="rline"><span class="rl rl-block">영구차단</span><input type="number" id="rD30b" min="1"><span class="unit">회 이상</span></div></div>
+        <div class="rf"><div class="lb">위험 점수 기준 (반복 패턴 점수화)</div>
+          <div class="rline"><span class="rl">주시</span><input type="number" id="rWatch" min="1"><span class="unit">점 이상</span></div>
+          <div class="rline"><span class="rl">경고</span><input type="number" id="rWarn" min="1"><span class="unit">점 이상</span></div>
+          <div class="rline"><span class="rl rl-block">영구차단</span><input type="number" id="rBlock" min="1"><span class="unit">점 이상</span></div></div>
         <div class="rf"><div class="lb">상담 접수 시 자동 화이트리스트</div>
-          <label class="sw"><input type="checkbox" id="rWL"> 상담을 접수한 방문자의 IP는 자동 허용</label>
-          <div class="hint" style="margin-top:6px">정상 고객이 반복 클릭으로 오탐 차단되는 것을 방지합니다</div></div>
+          <label class="sw"><input type="checkbox" id="rWL"> 상담을 접수한 방문자의 IP는 자동 허가</label>
+          <div class="hint" style="margin-top:6px">정상 고객이 반복 클릭으로 오탐되는 것을 방지합니다</div></div>
       </div>
       <div class="frow" style="border-bottom:0">
         <button class="btn btn-pri" id="rSave">규칙 저장</button>
@@ -215,7 +221,7 @@ tbody tr.clickable:hover{background:#f7f9fd}
       </div>
     </div>
     <div class="panel"><div class="ph">판정 작동 방식</div>
-      <p class="hint" style="padding:14px 18px">접속마다 서버가 <b>반복 광고 클릭 횟수(30분·7일·30일 창)</b>, <b>기기당 IP 수</b>, <b>봇·호스팅 서버·비정상 체류</b> 등을 점수화합니다. 점수가 기준을 넘으면 주시→경고→차단이 적용되고, 위 임계값(7일/30일 규칙)은 점수와 <b>독립적으로</b> 강제 차단(영구)을 만듭니다. 차단 즉시 텔레그램·디스코드로 알림이 발송됩니다.</p>
+      <p class="hint" style="padding:14px 18px">접속마다 서버가 <b>반복 광고 클릭 횟수(30분·7일·30일 창)</b>, <b>기기당 IP 수</b>, <b>봇·호스팅 서버·비정상 체류</b> 등을 점수화합니다. 점수가 기준을 넘으면 주시→경고→차단이 적용되고, 위 임계값(7일/30일 규칙)은 점수와 <b>독립적으로</b> 강제 영구차단을 만듭니다. 모든 차단은 영구이며, 차단 즉시 텔레그램·디스코드로 알림이 발송됩니다.</p>
     </div>
   </section>
 
@@ -281,6 +287,7 @@ function fpShort(f){f=String(f||"");return f?f.slice(0,8)+"…":"-";}
 function dur(ms){var s=Math.round((ms||0)/1000);if(s<60)return s+"초";if(s<3600)return Math.floor(s/60)+"분 "+(s%60)+"초";return Math.floor(s/3600)+"시간 "+Math.floor((s%3600)/60)+"분";}
 function ago(t){if(!t)return "-";var d=(Date.now()-Date.parse(String(t).replace(" ","T")+"+09:00"))/1000;if(isNaN(d))return String(t);if(d<60)return d+"초 전";if(d<3600)return Math.floor(d/60)+"분 전";if(d<86400)return Math.floor(d/3600)+"시간 전";return Math.floor(d/86400)+"일 전";}
 function srcLabel(v){return v==="naver"?'<span class="badge v-warn">네이버 광고</span>':v?"외부/검색":'<span class="badge b-allow">직접</span>';}
+function actK(a){return a==="allow"?"허가":a==="warn"?"경고":a==="block"?"차단":a==="test"?"테스트":String(a||"");}
 function vB(v){var m={normal:["정상","v-normal"],watch:["주시","v-watch"],warn:["경고","v-warn"],block:["차단","v-block"]};var e=m[v]||[v,""];return '<span class="badge '+e[1]+'">'+e[0]+"</span>";}
 function pager(el,st,fn){if(!el)return;var h='<button class="btn btn-xs" '+(st.page>1?"data-p="+(st.page-1):"disabled")+'>‹ 이전</button><span style="margin:0 4px">'+st.page+" / "+st.pages+' 페이지 · '+st.total+'건</span><button class="btn btn-xs" '+(st.page<st.pages?"data-p="+(st.page+1):"disabled")+'>다음 ›</button>';el.innerHTML=h;el.querySelectorAll("[data-p]").forEach(function(b){b.addEventListener("click",function(){fn(+b.dataset.p);});});}
 function api(op,extra){var body=Object.assign({password:token,op:op},extra||{});return fetch(base+"/smartlog",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json();});}
@@ -323,7 +330,7 @@ function tick(){
 }
 $("autoRef").addEventListener("change",function(){ if(this.checked&&route()==="dash")startPoll(); else stopPoll(); });
 document.addEventListener("visibilitychange",function(){ if(!document.hidden&&route()==="dash"&&$("autoRef").checked)tick(); });
-setInterval(function(){var d=new Date();$("clock").textContent=d.toLocaleTimeString("ko-KR",{hour12:false});},1000);
+setInterval(function(){var d=new Date();$("clock").textContent=d.toLocaleDateString("ko-KR",{month:"2-digit",day:"2-digit",weekday:"short"})+" "+d.toLocaleTimeString("ko-KR",{hour12:false});},1000);
 
 function renderDash(j){
   $("myIp").textContent=j.myIp||"-";
@@ -336,11 +343,11 @@ function renderDash(j){
   $("nbdBlock").style.display=j.blockedNow?"":"none"; $("nbdBlock").textContent=j.blockedNow||0;
   var ab=$("dActiveBody");
   ab.innerHTML=(j.active||[]).length?j.active.map(function(r){
-    return "<tr class=\"clickable\" data-sid=\""+esc(r.sid)+"\"><td class=\"mono\">"+esc(r.ip)+"</td><td class=\"mono dim\">"+fpShort(r.fp)+"</td><td>"+srcLabel(r.src)+"</td><td>"+esc(r.kw||"-")+"</td><td class=\"mono\">"+(r.pages||1)+"</td><td class=\"mono\">"+dur(r.total_ms)+"</td><td class=\"mono\"><b>"+(r.score||0)+"</b></td><td>"+vB(r.verdict)+"</td><td class=\"dim\">"+(r.live_sec<5?"방금":"약 "+r.live_sec+"초 전")+"</td></tr>";
-  }).join(""):'<tr><td colspan="9" class="empty">현재 접속 중인 세션이 없습니다</td></tr>';
+    return "<tr class=\"clickable\" data-sid=\""+esc(r.sid)+"\"><td class=\"mono\">"+esc(r.ip)+"</td><td class=\"mono dim\">"+fpShort(r.fp)+"</td><td>"+srcLabel(r.src)+"</td><td>"+esc(r.kw||"-")+"</td><td class=\"mono dim\">"+esc(String(r.started_at||"").slice(5,16))+"</td><td class=\"mono\">"+(r.pages||1)+"</td><td class=\"mono\">"+dur(r.total_ms)+"</td><td class=\"mono\"><b>"+(r.score||0)+"</b></td><td>"+vB(r.verdict)+"</td><td class=\"dim\">"+(r.live_sec<5?"방금":"약 "+r.live_sec+"초 전")+"</td></tr>";
+  }).join(""):'<tr><td colspan="10" class="empty">현재 접속 중인 세션이 없습니다</td></tr>';
   var sb=$("dStreamBody");
   sb.innerHTML=(j.stream||[]).length?j.stream.map(function(r){
-    return "<tr><td class=\"mono dim\">"+esc(String(r.created_at||"").slice(11))+"</td><td class=\"mono\">"+esc(r.ip)+"</td><td>"+esc(r.path||"/")+"</td><td>"+(r.is_naver?'<span class="badge v-warn">광고</span>':'<span class="dim">직접/내부</span>')+"</td><td>"+esc(r.keyword||"-")+"</td><td class=\"mono\">"+(r.score||0)+"</td><td>"+esc(r.action||"")+"</td></tr>";
+    return "<tr><td class=\"mono dim\">"+esc(String(r.created_at||"").slice(5,16))+"</td><td class=\"mono\">"+esc(r.ip)+"</td><td>"+esc(r.path||"/")+"</td><td>"+(r.is_naver?'<span class="badge v-warn">광고</span>':'<span class="dim">직접/내부</span>')+"</td><td>"+esc(r.keyword||"-")+"</td><td class=\"mono\">"+(r.score||0)+"</td><td>"+actK(r.action)+"</td></tr>";
   }).join(""):'<tr><td colspan="7" class="empty">데이터 없음</td></tr>';
 }
 $("dActiveBody").addEventListener("click",function(e){var tr=e.target.closest("[data-sid]");if(tr)openDetail(tr.dataset.sid);});
@@ -406,15 +413,15 @@ $("modal").addEventListener("click",function(e){if(e.target===this)this.style.di
 
 /* ══════════ 감시 규칙 ══════════ */
 var PRESETS={
-  lax:    {d7:{warn:3,block:5},d30:{warn:6,block:8},stage:{watch:65,warn:85,block:120},x:{blockHours:12,autoWhitelist:1}},
-  standard:{d7:{warn:2,block:3},d30:{warn:4,block:5},stage:{watch:55,warn:75,block:105},x:{blockHours:24,autoWhitelist:1}},
-  strict: {d7:{warn:2,block:2},d30:{warn:3,block:4},stage:{watch:45,warn:65,block:95},x:{blockHours:72,autoWhitelist:1}}
+  lax:    {d7:{warn:3,block:5},d30:{warn:6,block:8},stage:{watch:65,warn:85,block:120},x:{autoWhitelist:1}},
+  standard:{d7:{warn:2,block:3},d30:{warn:4,block:5},stage:{watch:55,warn:75,block:105},x:{autoWhitelist:1}},
+  strict: {d7:{warn:2,block:2},d30:{warn:3,block:4},stage:{watch:45,warn:65,block:95},x:{autoWhitelist:1}}
 };
 function fillRules(j){
   $("rD7w").value=j.rule.d7.warn; $("rD7b").value=j.rule.d7.block;
   $("rD30w").value=j.rule.d30.warn; $("rD30b").value=j.rule.d30.block;
   $("rWatch").value=j.stage.watch; $("rWarn").value=j.stage.warn; $("rBlock").value=j.stage.block;
-  $("rHours").value=j.x.blockHours||24; $("rWL").checked=!!j.x.autoWhitelist;
+  $("rWL").checked=!!j.x.autoWhitelist;
 }
 LOADERS.rules=function(){api("rules").then(function(j){if(j.ok)fillRules(j);});};
 LOADERS.journey=function(){loadSessions(1);};
@@ -427,14 +434,14 @@ document.querySelectorAll("[data-preset]").forEach(function(b){
     var p=PRESETS[b.dataset.preset];
     $("rD7w").value=p.d7.warn;$("rD7b").value=p.d7.block;$("rD30w").value=p.d30.warn;$("rD30b").value=p.d30.block;
     $("rWatch").value=p.stage.watch;$("rWarn").value=p.stage.warn;$("rBlock").value=p.stage.block;
-    $("rHours").value=p.x.blockHours;$("rWL").checked=!!p.x.autoWhitelist;
+    $("rWL").checked=!!p.x.autoWhitelist;
     $("rMsg").textContent="프리셋 적용됨 — 저장을 눌러 반영하세요.";
   });
 });
 $("rSave").addEventListener("click",function(){
   api("save_rules",{d7:{warn:+$("rD7w").value,block:+$("rD7b").value},d30:{warn:+$("rD30w").value,block:+$("rD30b").value},
     stage:{watch:+$("rWatch").value,warn:+$("rWarn").value,block:+$("rBlock").value},
-    x:{blockHours:+$("rHours").value,autoWhitelist:$("rWL").checked?1:0}}).then(function(j){
+    x:{autoWhitelist:$("rWL").checked?1:0}}).then(function(j){
     $("rMsg").textContent=j.ok?"✓ 저장 완료 — 즉시 모든 판정에 반영되었습니다 ("+new Date().toLocaleTimeString("ko-KR",{hour12:false})+")":"저장 실패";
   });
 });
@@ -465,7 +472,7 @@ $("sGo").addEventListener("click",function(){loadSus(1);});
 $("sBody").addEventListener("click",function(e){
   var b=e.target.closest("[data-blk]"),a=e.target.closest("[data-alw]");
   if(b&&confirm(b.dataset.blk+" 을(를) 차단할까요?"))api("block",{ip:b.dataset.blk,hours:0}).then(function(){loadSus(sST.page);loadBlocks();});
-  if(a&&confirm(a.dataset.alw+" 을(를) 허용(화이트리스트)할까요?"))api("allow",{ip:a.dataset.alw}).then(function(){loadSus(sST.page);loadBlocks();});
+  if(a&&confirm(a.dataset.alw+" 을(를) 허가(화이트리스트)할까요?"))api("allow",{ip:a.dataset.alw}).then(function(){loadSus(sST.page);loadBlocks();});
 });
 
 /* ══════════ 차단 관리 ══════════ */
@@ -474,7 +481,7 @@ function loadBlocks(){
     if(!j.ok)return;
     $("bBody").innerHTML=(j.list||[]).length?j.list.map(function(r){
       var exp=r.blocked_until?esc(r.blocked_until):"영구";
-      return "<tr><td class=\"mono\">"+esc(r.ip)+"</td><td>"+(r.mode==="allow"?'<span class="badge b-allow">허용</span>':'<span class="badge v-block">차단</span>')+"</td><td class=\"dim\">"+esc(r.reason||"")+"</td><td class=\"mono\">"+(r.score||0)+"</td><td class=\"mono\">"+(r.hit_count||0)+"회</td><td class=\"mono\">"+exp+"</td><td>"+(r.manual?'<span class="badge b-allow">수동</span>':'<span class="dim">자동</span>')+"</td><td><button class=\"btn btn-xs\" data-ub=\""+esc(r.ip)+"\">해제</button></td></tr>";
+      return "<tr><td class=\"mono\">"+esc(r.ip)+"</td><td>"+(r.mode==="allow"?'<span class="badge b-allow">허가</span>':'<span class="badge v-block">차단</span>')+"</td><td class=\"dim\">"+esc(r.reason||"")+"</td><td class=\"mono\">"+(r.score||0)+"</td><td class=\"mono\">"+(r.hit_count||0)+"회</td><td class=\"mono\">"+exp+"</td><td>"+(r.manual?'<span class="badge b-allow">수동</span>':'<span class="dim">자동</span>')+"</td><td><button class=\"btn btn-xs\" data-ub=\""+esc(r.ip)+"\">해제</button></td></tr>";
     }).join(""):'<tr><td colspan="8" class="empty">차단·허용 이력이 없습니다</td></tr>';
   });
 }
@@ -503,7 +510,7 @@ function loadLogs(pg){
     if(!j.ok)return;
     lST={page:j.page,pages:j.pages,total:j.total};
     $("lBody").innerHTML=(j.list||[]).length?j.list.map(function(r){
-      return "<tr><td class=\"mono dim\">"+esc(r.created_at)+"</td><td class=\"mono\">"+esc(r.ip)+"</td><td class=\"mono dim\">"+fpShort(r.fp)+"</td><td>"+esc(r.path||"/")+"</td><td>"+(r.is_naver?'<span class="badge v-warn">광고</span>':'<span class="dim">'+esc(r.reason||"")+"</span>")+"</td><td>"+esc(r.keyword||"-")+"</td><td class=\"mono\">"+(r.dwell||0)+"초</td><td class=\"mono\">"+(r.score||0)+"</td><td>"+esc(r.action||"")+"</td></tr>";
+      return "<tr><td class=\"mono dim\">"+esc(r.created_at)+"</td><td class=\"mono\">"+esc(r.ip)+"</td><td class=\"mono dim\">"+fpShort(r.fp)+"</td><td>"+esc(r.path||"/")+"</td><td>"+(r.is_naver?'<span class="badge v-warn">광고</span>':'<span class="dim">'+esc(r.reason||"")+"</span>")+"</td><td>"+esc(r.keyword||"-")+"</td><td class=\"mono\">"+(r.dwell||0)+"초</td><td class=\"mono\">"+(r.score||0)+"</td><td>"+actK(r.action)+"</td></tr>";
     }).join(""):'<tr><td colspan="9" class="empty">데이터 없음</td></tr>';
     pager($("lPager"),lST,loadLogs);
   });

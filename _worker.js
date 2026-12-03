@@ -1573,8 +1573,7 @@ async function onRequestPost10(context) {
   let blockedUntil = null;
   if (action === "block" && isAd) {
     const permanent = rr.state === "block";
-    const hours = ev.score >= STAGE.block + 60 ? (RULEX.blockHours || 24) : 4;
-    blockedUntil = permanent ? null : kst(hours * 36e5);
+    blockedUntil = null; /* 모든 차단은 영구 */
     const prev = await env.DB.prepare("SELECT mode, blocked_until FROM blocked_ips WHERE ip = ?").bind(ip).first();
     const isNew = !prev || prev.mode === "allow" || prev.blocked_until && prev.blocked_until < kst(0);
     await env.DB.prepare(
