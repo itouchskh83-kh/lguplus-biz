@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>부정클릭 감시 콘솔 · LG U+ 기업가입센터</title>
+<title>부정클릭 감시 콘솔 · KT 기업가입센터</title>
 <style>
 :root{
   --bg:#f4f6fa; --card:#ffffff; --line:#e3e7ee; --tx:#1f2430; --tx2:#6b7280; --tx3:#9aa1ad;
@@ -120,6 +120,30 @@ tbody tr.clickable:hover{background:#f7f9fd}
   main{padding:14px 12px 60px}
   .jp{width:110px} .jmeta{width:100px}
 }
+
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px 18px}
+.mf{background:#fafbfe;border:1px solid var(--line);border-radius:10px;padding:14px}
+.mf.full{grid-column:1 / -1}
+.mf .lb{font-size:13px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.mf label.fl{display:block;font-size:11.5px;font-weight:700;color:var(--sub);margin:9px 0 4px}
+.mf input[type=text],.mf textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
+.mf textarea{min-height:68px;resize:vertical;line-height:1.5}
+.mf .tip{font-size:11px;color:var(--sub);margin-top:6px;line-height:1.5}
+.pv-ov{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(10,12,18,.6);backdrop-filter:blur(4px)}
+.pv-card{width:min(430px,100%);background:#fff;border-radius:20px;padding:30px 26px 24px;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.32)}
+.pv-card.is-block{border-top:4px solid #ff2d20}
+.pv-ic{width:54px;height:54px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;font-size:25px;font-weight:900;background:#fff3e6;color:#d98a00}
+.pv-ic.danger{background:#ffe9e7;color:#ff2d20}
+.pv-card h3{font-size:18.5px;font-weight:800;color:#101114;line-height:1.35}
+.pv-p{margin-top:10px;font-size:13.5px;line-height:1.7;color:#5d6270}
+.pv-tip{margin-top:14px;font-size:12.5px;font-weight:800;color:#c81f16;background:#fff2f1;border-radius:8px;padding:10px 12px}
+.pv-dev{margin-top:14px;padding:10px 12px;border-radius:9px;background:#f7f8fc;font-size:11.5px;color:#6b7080;line-height:1.6}
+.pv-dev b{color:#2b2e37}
+.pv-legal{margin-top:12px;font-size:11px;line-height:1.6;color:#9aa0b0;border-top:1px dashed #e9ebf3;padding-top:11px}
+.pv-btn{display:block;margin-top:18px;height:46px;line-height:46px;padding:0 24px;border-radius:30px;background:#ff2d20;color:#fff;font-size:14px;font-weight:800;border:0;cursor:pointer;width:100%}
+.pv-btn.ghost{background:#f4f5f9;color:#3b3e47}
+.pv-small{margin-top:11px;font-size:11px;color:#9aa0b0}
+@media (max-width:980px){.mgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -127,7 +151,7 @@ tbody tr.clickable:hover{background:#f7f9fd}
 <div id="loginBox">
   <div class="login-card">
     <h1>부정클릭 감시 콘솔</h1>
-    <p>LG U+ 기업가입센터 · 관리자 전용</p>
+    <p>KT 기업가입센터 · 관리자 전용</p>
     <input type="password" id="admPw" placeholder="관리자 비밀번호" autocomplete="current-password">
     <button type="button" id="admLogin">로그인</button>
     <p id="admErr" style="color:var(--bad);font-size:12px;margin:10px 0 0;text-align:center"></p>
@@ -136,11 +160,12 @@ tbody tr.clickable:hover{background:#f7f9fd}
 
 <div id="app" style="display:none">
 <aside>
-  <div class="logo"><b>부정클릭 감시 콘솔</b><span>LG U+ 기업가입센터</span></div>
+  <div class="logo"><b>부정클릭 감시 콘솔</b><span>KT 기업가입센터</span></div>
   <nav>
     <button class="nav-item" data-r="dash"><i class="ic">◉</i>실시간 대시보드</button>
     <button class="nav-item" data-r="journey"><i class="ic">➤</i>세션 여정</button>
     <button class="nav-item" data-r="rules"><i class="ic">⚖</i>감시 규칙</button>
+    <button class="nav-item" data-r="messages"><i class="ic">💬</i>문구 설정</button>
     <button class="nav-item" data-r="sus"><i class="ic">⚠</i>의심 IP·기기</button>
     <button class="nav-item" data-r="blocks"><i class="ic">⛔</i>차단 관리<i class="nbd" id="nbdBlock">0</i></button>
     <button class="nav-item" data-r="sources"><i class="ic">⛨</i>유입 경로</button>
@@ -225,6 +250,71 @@ tbody tr.clickable:hover{background:#f7f9fd}
     </div>
   </section>
 
+
+  <!-- ═══ 문구 설정 ═══ -->
+  <section id="sec-messages" style="display:none">
+    <div class="panel">
+      <div class="ph">경고·차단 안내 문구 설정 <span class="sp"></span>
+        <button class="btn btn-xs" type="button" data-pv="1">1단계 미리보기</button>
+        <button class="btn btn-xs" type="button" data-pv="2">2단계 미리보기</button>
+        <button class="btn btn-xs" type="button" data-pv="3">3단계(차단) 미리보기</button>
+      </div>
+      <div class="frow">
+        <label class="sw"><input type="checkbox" id="mShowDev" checked> 안내 창에 접속 기기 · 지역 · 통신사 표시</label>
+        <span class="hint">치환 변수 사용 가능: <b>{device}</b>, <b>{region}</b>, <b>{org}</b>, <b>{phone}</b> · 줄바꿈(Enter) 그대로 반영 · HTML 태그는 보안상 자동 텍스트 처리</span>
+      </div>
+      <div class="mgrid">
+        <div class="mf">
+          <div class="lb"><span class="badge v-watch">1단계</span> 주의 안내 (즐겨찾기 권유)</div>
+          <label class="fl" for="mS1Title">제목</label>
+          <input type="text" id="mS1Title" maxlength="120">
+          <label class="fl" for="mS1Body">본문</label>
+          <textarea id="mS1Body" maxlength="1000"></textarea>
+          <label class="fl" for="mS1Btn">버튼 문구</label>
+          <input type="text" id="mS1Btn" maxlength="60">
+        </div>
+        <div class="mf">
+          <div class="lb"><span class="badge v-warn">2단계</span> 경고 안내 (반복 접속)</div>
+          <label class="fl" for="mS2Title">제목</label>
+          <input type="text" id="mS2Title" maxlength="120">
+          <label class="fl" for="mS2Body">본문</label>
+          <textarea id="mS2Body" maxlength="1000"></textarea>
+          <label class="fl" for="mS2Legal">하단 안내(법적 고지 등 · 비우면 숨김)</label>
+          <textarea id="mS2Legal" maxlength="500" style="min-height:54px"></textarea>
+          <label class="fl" for="mS2Btn">버튼 문구</label>
+          <input type="text" id="mS2Btn" maxlength="60">
+        </div>
+        <div class="mf full">
+          <div class="lb"><span class="badge v-block">3단계</span> 차단 안내</div>
+          <div class="rgrid" style="padding:0;gap:12px">
+            <div>
+              <label class="fl" for="mS3Title" style="margin-top:0">제목</label>
+              <input type="text" id="mS3Title" maxlength="120">
+              <label class="fl" for="mS3Body">본문</label>
+              <textarea id="mS3Body" maxlength="1000" style="min-height:84px"></textarea>
+              <label class="fl" for="mS3Legal">하단 안내(법적 고지 등 · 비우면 숨김)</label>
+              <textarea id="mS3Legal" maxlength="500" style="min-height:54px"></textarea>
+            </div>
+            <div>
+              <label class="fl" for="mS3Phone" style="margin-top:0">연결 전화번호 (비우면 버튼이 '닫기'로 동작)</label>
+              <input type="text" id="mS3Phone" maxlength="30" placeholder="예: 1644-9637">
+              <label class="fl" for="mS3Btn">버튼 문구</label>
+              <input type="text" id="mS3Btn" maxlength="60">
+              <label class="fl" for="mS3Sub">버튼 아래 보조 문구 (비우면 숨김)</label>
+              <textarea id="mS3Sub" maxlength="300" style="min-height:54px"></textarea>
+              <p class="tip">저장 즉시 새로 발생하는 경고/차단 방문자 화면에 실시간 반영됩니다.<br>기존 데이터나 차단 목록은 변경되지 않습니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="frow" style="border-bottom:0">
+        <button class="btn btn-pri" id="mSave" type="button">문구 저장</button>
+        <button class="btn" id="mReset" type="button">기본값 복원</button>
+        <span id="mMsg" class="hint"></span>
+      </div>
+    </div>
+  </section>
+
   <!-- ═══ 의심 IP·기기 ═══ -->
   <section id="sec-sus" style="display:none">
     <div class="panel">
@@ -304,8 +394,8 @@ $("admLogin").addEventListener("click",function(){ tryLogin($("admPw").value.tri
 $("admPw").addEventListener("keydown",function(e){ if(e.key==="Enter") tryLogin($("admPw").value.trim()); });
 
 /* ══════════ 라우터 (새로고침해도 현재 탭 유지) ══════════ */
-var ROUTES=["dash","journey","rules","sus","blocks","sources","logs","consult"];
-var TITLES={dash:"실시간 대시보드",journey:"세션 여정",rules:"감시 규칙",sus:"의심 IP·기기",blocks:"차단 관리",sources:"유입 경로",logs:"원본 로그",consult:"상담문의"};
+var ROUTES=["dash","journey","rules","messages","sus","blocks","sources","logs","consult"];
+var TITLES={dash:"실시간 대시보드",journey:"세션 여정",rules:"감시 규칙",messages:"문구 설정",sus:"의심 IP·기기",blocks:"차단 관리",sources:"유입 경로",logs:"원본 로그",consult:"상담문의"};
 function route(){var h=(location.hash||"#/dash").replace(/^#\//,"");return ROUTES.indexOf(h)>=0?h:"dash";}
 var LOADERS={};
 function nav(){
@@ -442,8 +532,102 @@ $("rSave").addEventListener("click",function(){
   api("save_rules",{d7:{warn:+$("rD7w").value,block:+$("rD7b").value},d30:{warn:+$("rD30w").value,block:+$("rD30b").value},
     stage:{watch:+$("rWatch").value,warn:+$("rWarn").value,block:+$("rBlock").value},
     x:{autoWhitelist:$("rWL").checked?1:0}}).then(function(j){
-    $("rMsg").textContent=j.ok?"✓ 저장 완료 — 즉시 모든 판정에 반영되었습니다 ("+new Date().toLocaleTimeString("ko-KR",{hour12:false})+")":"저장 실패";
+    $("rMsg").textContent=j.ok?"✓ 저장 완료 — 즉시 모든 판정에 반영되었습니다 ("+new Date().toLocaleTimeString("ko-KR",{hour12:false})+")":("저장 실패: "+(j.error||""));
   });
+});
+
+
+/* ══════════ 문구 설정 ══════════ */
+function readMsgForm(){
+  return {
+    showDeviceInfo: $("mShowDev").checked ? 1 : 0,
+    s1Title: $("mS1Title").value,
+    s1Body: $("mS1Body").value,
+    s1Btn: $("mS1Btn").value,
+    s2Title: $("mS2Title").value,
+    s2Body: $("mS2Body").value,
+    s2Legal: $("mS2Legal").value,
+    s2Btn: $("mS2Btn").value,
+    s3Title: $("mS3Title").value,
+    s3Body: $("mS3Body").value,
+    s3Legal: $("mS3Legal").value,
+    s3Phone: $("mS3Phone").value,
+    s3Btn: $("mS3Btn").value,
+    s3Sub: $("mS3Sub").value
+  };
+}
+function fillMsgForm(m){
+  if(!m) return;
+  $("mShowDev").checked = !!m.showDeviceInfo;
+  $("mS1Title").value = m.s1Title || "";
+  $("mS1Body").value = m.s1Body || "";
+  $("mS1Btn").value = m.s1Btn || "";
+  $("mS2Title").value = m.s2Title || "";
+  $("mS2Body").value = m.s2Body || "";
+  $("mS2Legal").value = m.s2Legal || "";
+  $("mS2Btn").value = m.s2Btn || "";
+  $("mS3Title").value = m.s3Title || "";
+  $("mS3Body").value = m.s3Body || "";
+  $("mS3Legal").value = m.s3Legal || "";
+  $("mS3Phone").value = m.s3Phone || "";
+  $("mS3Btn").value = m.s3Btn || "";
+  $("mS3Sub").value = m.s3Sub || "";
+}
+function fmtPv(tpl, vars){
+  var s = String(tpl == null ? "" : tpl)
+    .replace(/\{device\}/g, vars.device)
+    .replace(/\{region\}/g, vars.region)
+    .replace(/\{org\}/g, vars.org)
+    .replace(/\{phone\}/g, vars.phone);
+  return esc(s).replace(/\n/g, "<br>");
+}
+function previewOverlay(stage){
+  var old = document.getElementById("pvOv"); if(old) old.remove();
+  var m = readMsgForm();
+  var vars = { device: "iPhone", region: "Seoul", org: "SKTelecom", phone: m.s3Phone || "" };
+  var box = document.createElement("div");
+  box.id = "pvOv"; box.className = "pv-ov";
+  var dev = m.showDeviceInfo ? ('<p class="pv-dev">접속 기기 <b>'+esc(vars.device)+'</b> · 지역 <b>'+esc(vars.region)+'</b> · 통신 <b>'+esc(vars.org)+'</b></p>') : "";
+  var h = "";
+  if(stage === 3){
+    h = '<div class="pv-card is-block"><div class="pv-ic danger">!</div><h3>'+fmtPv(m.s3Title,vars)+'</h3><p class="pv-p">'+fmtPv(m.s3Body,vars)+'</p>'+dev+(m.s3Legal?'<p class="pv-legal">'+fmtPv(m.s3Legal,vars)+'</p>':'')+'<button type="button" class="pv-btn" id="pvClose">'+fmtPv(m.s3Btn||"확인했습니다",vars)+'</button>'+(m.s3Sub?'<p class="pv-small">'+fmtPv(m.s3Sub,vars)+'</p>':'')+'</div>';
+  } else if(stage === 2){
+    h = '<div class="pv-card"><div class="pv-ic danger">!</div><h3>'+fmtPv(m.s2Title,vars)+'</h3><p class="pv-p">'+fmtPv(m.s2Body,vars)+'</p>'+dev+(m.s2Legal?'<p class="pv-legal">'+fmtPv(m.s2Legal,vars)+'</p>':'')+'<button type="button" class="pv-btn ghost" id="pvClose">'+fmtPv(m.s2Btn||"확인했습니다",vars)+'</button></div>';
+  } else {
+    h = '<div class="pv-card"><div class="pv-ic">i</div><h3>'+fmtPv(m.s1Title,vars)+'</h3><p class="pv-p">'+fmtPv(m.s1Body,vars)+'</p><p class="pv-tip">Ctrl + D 를 눌러 즐겨찾기 추가</p><button type="button" class="pv-btn" id="pvClose">'+fmtPv(m.s1Btn||"확인했습니다",vars)+'</button></div>';
+  }
+  box.innerHTML = h;
+  document.body.appendChild(box);
+  box.addEventListener("click", function(e){ if(e.target === box || e.target.id === "pvClose") box.remove(); });
+}
+function loadMessages(){
+  api("messages").then(function(j){
+    if(j.ok && j.messages) fillMsgForm(j.messages);
+  }).catch(function(){});
+}
+LOADERS.messages = loadMessages;
+document.querySelectorAll("[data-pv]").forEach(function(btn){
+  btn.addEventListener("click", function(){ previewOverlay(+btn.dataset.pv); });
+});
+$("mSave").addEventListener("click", function(){
+  $("mMsg").textContent = "저장 중…";
+  api("save_messages", { messages: readMsgForm() }).then(function(j){
+    if(j.ok){
+      fillMsgForm(j.messages);
+      $("mMsg").textContent = "✓ 문구 저장 완료 — 즉시 반영됩니다 ("+new Date().toLocaleTimeString("ko-KR",{hour12:false})+")";
+    } else {
+      $("mMsg").textContent = "저장 실패: " + (j.error || "");
+    }
+  }).catch(function(){ $("mMsg").textContent = "저장 오류"; });
+});
+$("mReset").addEventListener("click", function(){
+  if(!confirm("모든 경고·차단 문구를 기본값으로 되돌릴까요?")) return;
+  api("reset_messages").then(function(j){
+    if(j.ok){
+      fillMsgForm(j.messages);
+      $("mMsg").textContent = "✓ 기본값으로 복원되었습니다";
+    }
+  }).catch(function(){});
 });
 
 /* ══════════ 의심 IP·기기 ══════════ */

@@ -1,19 +1,4 @@
 
-// 마우스가 올라간 카드 보라 강조 (이탈 시 마지막 카드 유지)
-(function(){
-  var groups=[].slice.call(document.querySelectorAll('.grid3,.grid4'));
-  groups.forEach(function(g){
-    var cards=[].slice.call(g.querySelectorAll('.card[data-pick]'));
-    if(!cards.length) return;
-    cards.forEach(function(c){
-      function on(){cards.forEach(function(o){o.classList.toggle('is-pick',o===c);});}
-      c.addEventListener('mouseenter',on);
-      c.addEventListener('focusin',on);
-      c.addEventListener('click',on);
-    });
-  });
-})();
-
 (function(){
   "use strict";
   var header=document.getElementById('header');
@@ -24,18 +9,10 @@
     onScroll(); window.addEventListener('scroll',onScroll,{passive:true});
   }
 
-  /* 모바일 하단바: 아래로 스크롤하면 숨기고 위로 올리면 표시 */
+  /* 모바일 하단바: 항상 고정 표시 (스크롤 방향과 무관) */
   var mbar=document.querySelector('.mobile-bar');
   if(mbar){
-    var lastY=window.scrollY;
-    window.addEventListener('scroll',function(){
-      var y=window.scrollY;
-      if(y>150){ mbar.classList.add('is-scrolled','is-down'); }
-      else { mbar.classList.remove('is-scrolled'); }
-      if(y>lastY+6 && y>150){ mbar.classList.add('is-down'); }
-      else if(y<lastY-6){ mbar.classList.remove('is-down'); }
-      lastY=y;
-    },{passive:true});
+    window.addEventListener('scroll',function(){ mbar.classList.remove('is-down','is-scrolled'); },{passive:true});
   }
 
   /* 전화번호 자동 하이픈 (010-0000-0000) */
@@ -77,9 +54,17 @@
   });
 
   var modal=document.getElementById('modal');
-  function openModal(){ if(!modal) return; modal.classList.add('is-open'); document.body.style.overflow='hidden'; var f=document.getElementById('fName'); if(f) setTimeout(function(){f.focus();},60); }
+  function openModal(){
+    if(!modal) return;
+    modal.classList.add('is-open'); document.body.style.overflow='hidden';
+    var mf=document.getElementById('consultFormModal');
+    if(mf){ mf.style.display=''; }
+    var dn=modal.querySelector('.done'); if(dn) dn.classList.remove('is-on');
+    var mt=document.getElementById('modalTitle'); if(mt) mt.textContent='가입 상담 신청';
+    var f=document.getElementById('mName'); if(f) setTimeout(function(){f.focus();},60);
+  }
   function closeModal(){ if(!modal) return; modal.classList.remove('is-open'); document.body.style.overflow=''; }
-  document.querySelectorAll('[data-open-modal],a[href="#consult"],a[href="call.html"]').forEach(function(b){ b.addEventListener('click',function(e){ e.preventDefault(); openModal(); }); });
+  document.querySelectorAll('[data-open-modal]').forEach(function(b){ b.addEventListener('click',function(e){ e.preventDefault(); openModal(); }); });
   document.querySelectorAll('[data-close-modal]').forEach(function(b){ b.addEventListener('click',closeModal); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ closeModal(); closeDrawer(); } });
 
@@ -87,23 +72,23 @@
   function postConsult(form){
     var g=function(n){ var el=form.querySelector('[name="'+n+'"]'); return el?el.value:''; };
     var digits=function(v){ return String(v||'').replace(/\D/g,''); };
-    var product=(g('product')||'').trim()||'기타 문의';
-    var msg=(g('message')||'').trim();
-    var title=(g('title')||'').trim() || ('[상담신청] ' + product);
+    var v=function(n){var el=form&&form.querySelector('[name="'+n+'"]');return el?el.value:(g(n)||'');};
+    var product=(v('product')||'').trim()||'기타 문의';
+    var msg=(v('message')||'').trim();
+    var title=(v('title')||'').trim() || ('[상담신청] ' + product);
     var content = msg || ('상담 신청 상품: ' + product);
-    var company=(g('company')||'').trim();
+    var company=(v('company')||'').trim();
     if(company) content = '회사명: ' + company + '\n' + content;
-    var email=(g('email')||'').trim();
+    var email=(v('email')||'').trim();
     if(email) content += '\n이메일: ' + email;
 
     return fetch('/api/posts',{method:'POST',headers:{'content-type':'application/json'},
-      body:JSON.stringify({kind:'consult',title:title,content:content,author:g('name'),
-        phone:g('tel'),product:product,password:g('password')})})
-      .then(function(r){ if(!r.ok || !(r.headers.get('content-type')||'').includes('application/json')) throw new Error('API_RESPONSE'); return r.json(); });
+      body:JSON.stringify({kind:'consult',title:title,content:content,author:v('name'),
+        phone:v('tel'),product:product,password:v('password')})})
+      .then(function(r){ return r.json(); });
   }
 
-  var form=document.getElementById('consultForm');
-  if(form){
+  [].slice.call(document.querySelectorAll('form#consultForm, form#consultFormModal')).forEach(function(form){
     form.addEventListener('submit',function(e){
       e.preventDefault();
       var ok=true;
@@ -111,8 +96,7 @@
         var v=(input.value||'').trim();
         var bad=!v;
         if(input.type==='checkbox') bad=!input.checked;
-        if(input.dataset.type==='tel' && v) bad=digitsCount(v)<9 || digitsCount(v)>11;
-        if(input.name==='name' && v) bad=v.length>20;
+        if(input.dataset.type==='tel' && v) bad=digitsCount(v)<9;
         if(input.name==='password' && v) bad=!/^\d{6}$/.test(v);
         var field=input.closest('.field')||input.closest('.agree-wrap');
         if(field) field.classList.toggle('err',bad);
@@ -130,20 +114,20 @@
       postConsult(form).then(function(j){
         if(btn){ btn.disabled=false; btn.textContent=label; }
         if(!j || !j.ok){
-          if(errBox) errBox.textContent='접수에 실패했습니다. 1833-7353로 전화 주시면 바로 안내드립니다.';
-          else alert('접수에 실패했습니다. 1833-7353로 연락 주세요.');
+          if(errBox) errBox.textContent='접수에 실패했습니다. 1644-9637로 전화 주시면 바로 안내드립니다.';
+          else alert('접수에 실패했습니다. 1644-9637로 연락 주세요.');
           return;
         }
         form.style.display='none';
-        var done=document.getElementById('done'); if(done) done.classList.add('is-on');
+        var done=form.parentNode.querySelector('.done'); if(done) done.classList.add('is-on');
         var t=document.getElementById('modalTitle'); if(t) t.textContent='접수 완료';
       }).catch(function(){
         if(btn){ btn.disabled=false; btn.textContent=label; }
-        if(errBox) errBox.textContent='서버 연결 오류가 발생했습니다. 1833-7353로 연락 주세요.';
-        else alert('서버 연결 오류가 발생했습니다. 1833-7353로 연락 주세요.');
+        if(errBox) errBox.textContent='네트워크 오류가 발생했습니다. 1644-9637로 연락 주세요.';
+        else alert('네트워크 오류가 발생했습니다. 1644-9637로 연락 주세요.');
       });
     });
-  }
+  });
 
   var goTop=document.getElementById('goTop');
   if(goTop) goTop.addEventListener('click',function(){ window.scrollTo({top:0,behavior:'smooth'}); });
@@ -172,23 +156,11 @@
 })();
 
 (function(){
-  if(!('IntersectionObserver' in window) || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var nodes=document.querySelectorAll('main .sec-head,main .head,main .card,main .tile,main .point,main .cta-band,main .related,main .table-wrap');
-  var observer=new IntersectionObserver(function(entries){
-    entries.forEach(function(entry){if(entry.isIntersecting){entry.target.classList.add('is-revealed');observer.unobserve(entry.target);}});
-  },{threshold:0,rootMargin:'0px 0px -24px 0px'});
-  nodes.forEach(function(el){
-    // 첫 화면은 그대로 표시. 스크롤로 진입하는 요소만 한 번 등장시킵니다.
-    if(el.getBoundingClientRect().top < window.innerHeight) return;
-    el.classList.add('scroll-reveal');
-    if(el.matches('.card,.tile,.point')) {
-      var i=Array.prototype.indexOf.call(el.parentElement.children,el);
-      el.style.setProperty('--reveal-delay',(i%3)*65+'ms');
-    }
-    observer.observe(el);
-  });
-  // 지원 환경의 예외나 화면 복원 시에도 콘텐츠가 숨은 채 남지 않습니다.
-  function showAll(){nodes.forEach(function(el){el.classList.add('is-revealed');});observer.disconnect();}
-  window.addEventListener('beforeprint',showAll);
-  window.addEventListener('pageshow',function(e){if(e.persisted)showAll();});
+  var fab=document.getElementById('chatFab'), panel=document.getElementById('chatPanel'), close=document.getElementById('chatClose');
+  if(!fab||!panel) return;
+  function open(v){ panel.classList.toggle('is-open',v); fab.setAttribute('aria-expanded', v?'true':'false'); }
+  fab.addEventListener('click', function(){ open(!panel.classList.contains('is-open')); });
+  close.addEventListener('click', function(){ open(false); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') open(false); });
+  document.addEventListener('click', function(e){ if(!panel.contains(e.target) && !fab.contains(e.target)) open(false); });
 })();
