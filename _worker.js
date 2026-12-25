@@ -393,77 +393,347 @@ __name(notifyBlock, "notifyBlock");
 
 // api/_smartlog.js
 var RETENTION_DAYS = 365;
-var STAGE = { watch: 55, warn: 75, block: 105 };
+var WINDOW_MIN = 30;
+var VID_COOKIE = "sl_vid";
+var DEFAULT_STAGE = Object.freeze({ watch: 55, warn: 75, block: 105 });
+var DEFAULT_RULE = Object.freeze({ d7: Object.freeze({ warn: 2, block: 3 }), d30: Object.freeze({ warn: 4, block: 5 }) });
+var DEFAULT_RULEX = Object.freeze({ blockHours: 24, autoWhitelist: 1 });
+var DEFAULT_PHONE = "1833-7353";
+var DEFAULT_MESSAGES = Object.freeze({
+  showDeviceInfo: 1,
+  s1Title: "즐겨찾기를 추가해 주세요",
+  s1Body: "같은 기기에서 짧은 시간에 여러 번 방문하셨습니다.\n즐겨찾기에 추가하시면 광고를 거치지 않고 바로 접속할 수 있습니다.",
+  s1Btn: "확인했습니다",
+  s2Title: "동일 기기에서 반복 접속이 확인되었습니다",
+  s2Body: "같은 기기로 광고를 통해 여러 번 방문하셨습니다.\n반복 접속이 계속되면 접속이 자동으로 제한됩니다.",
+  s2Legal: "본 접속 기록은 서버에 저장되었으며, 광고비 부정 집행에 대한 민·형사상 법적 조치의 증거자료로 사용될 수 있습니다.",
+  s2Btn: "확인했습니다",
+  s3Title: "부정클릭으로 판단되어 접속이 차단되었습니다",
+  s3Body: "동일 기기에서 반복적으로 광고를 경유한 접속이 확인되었습니다.\n해당 접속 기록과 IP는 서버에 보관되며, 광고비 환수 및 법적 조치의 근거로 사용됩니다.",
+  s3Legal: "본 접속 기록은 서버에 저장되었으며, 광고비 부정 집행에 대한 민·형사상 법적 조치의 증거자료로 사용될 수 있습니다.",
+  s3Btn: DEFAULT_PHONE + " 상담 후 해제",
+  s3Phone: DEFAULT_PHONE,
+  s3Sub: "정상 방문이 차단되었다면 위 번호로 연락 주시면 즉시 해제해 드립니다."
+});
+var STAGE = { ...DEFAULT_STAGE };
+var RULE = { d7: { ...DEFAULT_RULE.d7 }, d30: { ...DEFAULT_RULE.d30 } };
+var RULEX = { ...DEFAULT_RULEX };
+function cleanText(v, maxLen, allowNewline) {
+  let s = String(v == null ? "" : v);
+  s = allowNewline ? s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n") : s.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ");
+  return s.trim().slice(0, maxLen);
+}
+__name(cleanText, "cleanText");
+function sanitizeMessages(raw, defaults = DEFAULT_MESSAGES) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const d = defaults;
+  const pick = (k, maxLen, nl = false) => {
+    if (src[k] === void 0 || src[k] === null) return d[k];
+    const v = cleanText(src[k], maxLen, nl);
+    return v === "" && k !== "s2Legal" && k !== "s3Legal" && k !== "s3Sub" && k !== "s3Phone" ? d[k] : v;
+  };
+  let phone2 = src.s3Phone === void 0 || src.s3Phone === null ? d.s3Phone : cleanText(src.s3Phone, 30, false);
+  phone2 = phone2.replace(/[^0-9+\-() ]/g, "").trim();
+  return {
+    showDeviceInfo: src.showDeviceInfo === void 0 ? d.showDeviceInfo : src.showDeviceInfo ? 1 : 0,
+    s1Title: pick("s1Title", 120, false),
+    s1Body: pick("s1Body", 1e3, true),
+    s1Btn: pick("s1Btn", 60, false),
+    s2Title: pick("s2Title", 120, false),
+    s2Body: pick("s2Body", 1e3, true),
+    s2Legal: pick("s2Legal", 500, true),
+    s2Btn: pick("s2Btn", 60, false),
+    s3Title: pick("s3Title", 120, false),
+    s3Body: pick("s3Body", 1e3, true),
+    s3Legal: pick("s3Legal", 500, true),
+    s3Btn: pick("s3Btn", 60, false),
+    s3Phone: phone2,
+    s3Sub: pick("s3Sub", 300, true)
+  };
+}
+__name(sanitizeMessages, "sanitizeMessages");
+function validateRuleInput(body) {
+  const toInt = (v) => {
+    if (v === "" || v === null || v === void 0) return NaN;
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.floor(n) : NaN;
+  };
+  const d7w = toInt(body && body.d7 && body.d7.warn);
+  const d7b = toInt(body && body.d7 && body.d7.block);
+  const d30w = toInt(body && body.d30 && body.d30.warn);
+  const d30b = toInt(body && body.d30 && body.d30.block);
+  const watch = toInt(body && body.stage && body.stage.watch);
+  const warn = toInt(body && body.stage && body.stage.warn);
+  const block = toInt(body && body.stage && body.stage.block);
+  const all = [d7w, d7b, d30w, d30b, watch, warn, block];
+  if (all.some((n) => !Number.isFinite(n) || n < 1)) {
+    return { ok: false, error: "모든 기준값은 1 이상의 숫자여야 합니다. (빈칸·0 입력 불가)" };
+  }
+  if (d7w > d7b) return { ok: false, error: "7일 경고 값은 차단 값보다 클 수 없습니다." };
+  if (d30w > d30b) return { ok: false, error: "30일 경고 값은 차단 값보다 클 수 없습니다." };
+  if (d30w < d7w || d30b < d7b) return { ok: false, error: "30일 기준은 7일 기준 이상이어야 합니다." };
+  if (!(watch < warn && warn < block)) return { ok: false, error: "점수 기준은 주시 < 경고 < 차단 순서여야 합니다." };
+  return {
+    ok: true,
+    value: {
+      d7: { warn: d7w, block: d7b },
+      d30: { warn: d30w, block: d30b },
+      stage: { watch, warn, block },
+      x: { blockHours: 24, autoWhitelist: body && body.x && body.x.autoWhitelist ? 1 : 0 }
+    }
+  };
+}
+__name(validateRuleInput, "validateRuleInput");
+var V2_UUID_RE = /^v2-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function isV2Fp(v) {
+  return V2_UUID_RE.test(String(v || ""));
+}
+__name(isV2Fp, "isV2Fp");
+function genV2Fp() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return "v2-" + crypto.randomUUID().toLowerCase();
+  }
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  a[6] = a[6] & 15 | 64;
+  a[8] = a[8] & 63 | 128;
+  const h = [...a].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `v2-${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+__name(genV2Fp, "genV2Fp");
+function b64url(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+__name(b64url, "b64url");
+function ctEq(a, b) {
+  const x = String(a || ""), y = String(b || "");
+  if (x.length !== y.length) return false;
+  let r = 0;
+  for (let i = 0; i < x.length; i++) r |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return r === 0;
+}
+__name(ctEq, "ctEq");
+async function vidSign(env, vid) {
+  const secret = "sl-vid-v2:" + String(env && (env.VID_SECRET || env.ADMIN_PASSWORD) || "soony-vid-default-key");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(vid)));
+  return b64url(sig.slice(0, 16));
+}
+__name(vidSign, "vidSign");
+function getCookie(request, name) {
+  const raw = request.headers.get("cookie") || "";
+  const parts = raw.split(";");
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i].trim();
+    const eq = p.indexOf("=");
+    if (eq > 0 && p.slice(0, eq) === name) {
+      try {
+        return decodeURIComponent(p.slice(eq + 1));
+      } catch {
+        return p.slice(eq + 1);
+      }
+    }
+  }
+  return "";
+}
+__name(getCookie, "getCookie");
+async function resolveVisitorId(env, request, clientFp) {
+  const rawCookie = getCookie(request, VID_COOKIE);
+  if (rawCookie) {
+    const dot = rawCookie.indexOf(".");
+    if (dot > 0) {
+      const cv = rawCookie.slice(0, dot);
+      const cs = rawCookie.slice(dot + 1);
+      if (isV2Fp(cv)) {
+        const expected = await vidSign(env, cv);
+        if (ctEq(cs, expected)) {
+          return { fp: cv, fromCookie: true, setCookie: null };
+        }
+      }
+    }
+  }
+  const cand = String(clientFp || "").trim().toLowerCase();
+  const fp = isV2Fp(cand) ? cand : genV2Fp();
+  const sig = await vidSign(env, fp);
+  let isHttps = true;
+  try {
+    isHttps = new URL(request.url).protocol === "https:";
+  } catch {
+  }
+  const cookie = `${VID_COOKIE}=${encodeURIComponent(fp + "." + sig)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${isHttps ? "; Secure" : ""}`;
+  return { fp, fromCookie: false, setCookie: cookie };
+}
+__name(resolveVisitorId, "resolveVisitorId");
+function expandIPv6(ip) {
+  const clean = String(ip || "").split("%")[0].split("/")[0].toLowerCase().trim();
+  if (!clean.includes(":")) return null;
+  const halves = clean.split("::");
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const fill = 8 - (left.length + right.length);
+  if (halves.length === 2 ? fill < 0 : fill !== 0) return null;
+  const parts = halves.length === 2 ? left.concat(Array(fill).fill("0"), right) : left;
+  if (parts.length !== 8) return null;
+  const out = [];
+  for (const p of parts) {
+    if (!/^[0-9a-f]{1,4}$/.test(p)) return null;
+    out.push(p.padStart(4, "0"));
+  }
+  return out;
+}
+__name(expandIPv6, "expandIPv6");
+function normalizeIpKey(ip) {
+  const s = String(ip || "").trim();
+  if (!s) return "0.0.0.0";
+  if (s.includes(":")) {
+    const groups = expandIPv6(s);
+    if (groups) return groups.slice(0, 4).join(":") + "::/64";
+  }
+  return s;
+}
+__name(normalizeIpKey, "normalizeIpKey");
+function ipv6InPrefix32(groups, hi16, lo16) {
+  return !!groups && groups[0] === hi16 && groups[1] === lo16;
+}
+__name(ipv6InPrefix32, "ipv6InPrefix32");
+var KR_MOBILE_ASNS = /* @__PURE__ */ new Set(["9644", "17853"]);
+var KR_MIXED_ASNS = /* @__PURE__ */ new Set(["4766", "3559"]);
+var KR_FIXED_ASNS = /* @__PURE__ */ new Set(["9318", "17849", "9689", "3786", "17858"]);
+var PRIVACY_PROXY_ASNS = /* @__PURE__ */ new Set(["13335"]);
+var KR_MOBILE_ORG_RE = /(sktelecom|sk telecom|\bskt\b|lgtelecom|lg telecom|lg u\+|lgu\+|\blgu\b|lg uplus|uplus mobile)/i;
+var KR_MIXED_ORG_RE = /(korea telecom|\bkt\s*corp\b|\bkt\b|\bolleh\b|\bskylife\b)/i;
+var KR_FIXED_ORG_RE = /(sk broadband|skbroadband|hanaro|dacom|powercomm|lg hellovision|cj hellovision|hellovision|tbroad|\bhcn\b|d'?live|dlive|\bcmb\b|sk telink|sktelink|\bkct\b|tplus|sejong telecom|dreamline)/i;
+var PRIVACY_PROXY_RE = /(icloud|private relay|cloudflare warp|apple relay|mask-h2|warp\+?|fastly.*relay|akamai.*relay)/i;
 var HOSTING = [
-  "google",
-  "amazon",
-  "aws",
-  "digitalocean",
-  "vultr",
-  "ovh",
-  "hetzner",
-  "microsoft",
-  "azure",
-  "oracle",
-  "alibaba",
-  "aliyun",
-  "tencent",
-  "contabo",
-  "linode",
-  "m247",
-  "leaseweb",
-  "colocrossing",
-  "datacamp",
-  "zenlayer",
-  "kaopu",
-  "choopa",
-  "godaddy",
-  "hostwinds",
-  "ionos",
-  "scaleway",
-  "upcloud",
-  "packethub",
-  "kamatera",
-  "hostinger",
-  "namecheap",
-  "sakura",
-  "gmo",
-  "idc",
-  "fastly",
-  "akamai",
-  "mullvad",
-  "nordvpn",
-  "expressvpn",
-  "surfshark",
-  "cyberghost",
-  "private internet",
-  "proxy",
-  "vpn"
+  "google cloud", "google llc", "amazon", "aws", "digitalocean", "vultr", "ovh", "hetzner", "microsoft", "azure",
+  "oracle", "alibaba", "aliyun", "tencent", "contabo", "linode", "m247", "leaseweb", "colocrossing",
+  "datacamp", "zenlayer", "kaopu", "choopa", "godaddy", "hostwinds", "ionos", "scaleway", "upcloud",
+  "packethub", "kamatera", "hostinger", "namecheap", "sakura", "gmo", "idc", "fastly", "akamai",
+  "mullvad", "nordvpn", "expressvpn", "surfshark", "cyberghost", "private internet", "proxy", "vpn"
 ];
-var CARRIER = ["skt", "kt", "lgu", "lg u+", "samsung", "korea telecom", "sk broadband", "hello", "sk telink"];
-var NAVER_AD_PARAMS = ["n_media", "n_query", "n_rank", "n_ad", "n_ad_group", "n_keyword", "n_keyword_id", "n_match", "n_campaign_type", "n_ad_group_type"];
+function classifyNetwork(asn, org, ip) {
+  const a = String(asn || "").replace(/^AS/i, "").trim();
+  const o = String(org || "").toLowerCase();
+  const v6 = expandIPv6(ip);
+  if (KR_MOBILE_ASNS.has(a) || ipv6InPrefix32(v6, "2001", "02d8") || ipv6InPrefix32(v6, "2001", "0f28") || ipv6InPrefix32(v6, "2001", "4430")) {
+    return { kind: "kr_mobile", carrier: true, mobileOrMixed: true, privacyProxy: false, hosting: false };
+  }
+  if (KR_MIXED_ASNS.has(a) || ipv6InPrefix32(v6, "2001", "0e60")) {
+    return { kind: "kr_mixed", carrier: true, mobileOrMixed: true, privacyProxy: false, hosting: false };
+  }
+  if (KR_FIXED_ASNS.has(a) || ipv6InPrefix32(v6, "2406", "5900")) {
+    return { kind: "kr_fixed", carrier: true, mobileOrMixed: false, privacyProxy: false, hosting: false };
+  }
+  if (PRIVACY_PROXY_RE.test(o) || PRIVACY_PROXY_ASNS.has(a) && /(apple|icloud|relay|warp|cloudflare)/i.test(o)) {
+    return { kind: "privacy_proxy", carrier: false, mobileOrMixed: false, privacyProxy: true, hosting: false };
+  }
+  if (KR_MOBILE_ORG_RE.test(o)) {
+    return { kind: "kr_mobile", carrier: true, mobileOrMixed: true, privacyProxy: false, hosting: false };
+  }
+  if (KR_MIXED_ORG_RE.test(o)) {
+    return { kind: "kr_mixed", carrier: true, mobileOrMixed: true, privacyProxy: false, hosting: false };
+  }
+  if (KR_FIXED_ORG_RE.test(o)) {
+    return { kind: "kr_fixed", carrier: true, mobileOrMixed: false, privacyProxy: false, hosting: false };
+  }
+  const hosting = HOSTING.some((k) => o.includes(k));
+  return { kind: hosting ? "hosting" : "other", carrier: false, mobileOrMixed: false, privacyProxy: false, hosting };
+}
+__name(classifyNetwork, "classifyNetwork");
+function isHosting(org, asn, ip) {
+  return classifyNetwork(asn, org, ip).hosting;
+}
+__name(isHosting, "isHosting");
+function isCarrier(org, asn, ip) {
+  return classifyNetwork(asn, org, ip).carrier;
+}
+__name(isCarrier, "isCarrier");
+var AD_REVIEW_BOT_UA = /(AdsBot-Google|Mediapartners-Google|Google-Adwords|Googlebot|Yeti|NaverBot|Daumoa|facebookexternalhit|kakaotalk-scrap|Bingbot|Slackbot|Twitterbot|LinkedInBot)/i;
+var BOT_UA_CHECK = /(bot|crawl|spider|headless|phantom|selenium|puppeteer|playwright|curl|wget|python-requests|okhttp|scrapy|httpclient|java\/)/i;
+function isBadBot(ua, cf) {
+  const u = String(ua || "");
+  if (cf && (cf.clientBot === true || cf.botManagement && cf.botManagement.verifiedBot === true)) return false;
+  if (AD_REVIEW_BOT_UA.test(u)) return false;
+  return BOT_UA_CHECK.test(u);
+}
+__name(isBadBot, "isBadBot");
+var NAVER_AD_PARAMS = ["n_media", "n_query", "n_rank", "n_ad", "n_ad_group", "n_keyword", "n_keyword_id", "n_match", "n_campaign_type", "n_ad_group_type", "NaPm", "napm"];
+var UNIQUE_CLICK_PARAMS = ["gclid", "gbraid", "wbraid", "dclid", "ttclid", "msclkid", "NaPm", "napm"];
+var PAID_MEDIUM_RE = /^(cpc|ppc|paid|cpm|ad|ads|paidsocial|paid_social|display|search|powerlink|moment|shopping)$/i;
+var NON_PAID_SOURCE_RE = /^(blog|cafe|sms|lms|mms|qr|email|mail|newsletter|kakao_share|share|direct|organic)$/i;
+function parseQs(qs) {
+  const raw = String(qs || "");
+  try {
+    return new URLSearchParams(raw.startsWith("?") ? raw.slice(1) : raw);
+  } catch {
+    return new URLSearchParams();
+  }
+}
+__name(parseQs, "parseQs");
+function extractClickKey(qs, isAdFlag) {
+  const sp = parseQs(qs);
+  for (const k of UNIQUE_CLICK_PARAMS) {
+    const v = sp.get(k);
+    if (v && v.trim().length >= 4) return (k.toLowerCase() + ":" + v.trim()).slice(0, 512);
+  }
+  if (isAdFlag) {
+    const fb = sp.get("fbclid");
+    if (fb && fb.trim().length >= 6) return ("fbclid:" + fb.trim()).slice(0, 512);
+  }
+  return "";
+}
+__name(extractClickKey, "extractClickKey");
 function detectSource(ref, kw, qs) {
   let host = "";
   try {
     host = new URL(ref).hostname.toLowerCase();
   } catch {
   }
-  const q = String(qs || "");
-  const hasNaverAd = NAVER_AD_PARAMS.some((k) => new RegExp("[?&]" + k + "=").test(q));
+  const sp = parseQs(qs);
+  const utmSrc = String(sp.get("utm_source") || "").trim().toLowerCase();
+  const utmMed = String(sp.get("utm_medium") || "").trim().toLowerCase();
+  const utmCamp = String(sp.get("utm_campaign") || "").trim();
+  const hasPaidMed = PAID_MEDIUM_RE.test(utmMed);
+  if (NON_PAID_SOURCE_RE.test(utmSrc) && !hasPaidMed) return "non-ad-" + utmSrc;
+  const hasNaverAd = NAVER_AD_PARAMS.some((k) => {
+    const v = sp.get(k);
+    return v !== null && v !== "";
+  });
   if (hasNaverAd) return "naver";
-  if (/[?&]gclid=|gbraid=|wbraid=/.test(q)) return "google";
-  if (/[?&]utm_source=naver/i.test(q)) return "naver";
+  if (utmSrc === "naver" && (hasPaidMed || utmCamp)) return "naver";
+  if (sp.get("gclid") || sp.get("gbraid") || sp.get("wbraid") || sp.get("dclid")) return "google";
+  if (sp.get("ttclid")) return "tiktok";
+  if (sp.get("msclkid")) return "bing";
+  if (sp.get("k_campaign") || utmSrc === "kakao" && (hasPaidMed || utmCamp)) return "kakao";
+  if (sp.get("fbclid")) {
+    if (hasPaidMed || /(meta|facebook|fb|instagram|ig)/i.test(utmSrc) && (hasPaidMed || utmCamp)) return "meta";
+    return "social-fb";
+  }
   if (host.includes("search.naver") || host === "naver.com" || host.endsWith(".naver.com")) return "organic-naver";
   if (host.includes("google")) return "organic-google";
   if (host.includes("daum") || host.includes("kakao")) return "organic-daum";
   return "";
 }
 __name(detectSource, "detectSource");
+function isAdSource(src) {
+  return src === "naver" || src === "google" || src === "kakao" || src === "meta" || src === "tiktok" || src === "bing";
+}
+__name(isAdSource, "isAdSource");
 function srcLabel(src) {
-  if (src === "naver" || src === "google") return "\uAD11\uACE0";
-  if (String(src || "").startsWith("organic")) return "\uC790\uC5F0\uAC80\uC0C9";
-  if (!src) return "\uC9C1\uC811\uBC29\uBB38";
-  return "\uC9C1\uC811\uBC29\uBB38";
+  if (isAdSource(src)) return "광고";
+  if (String(src || "").startsWith("organic")) return "자연검색";
+  if (String(src || "").startsWith("social") || String(src || "").startsWith("non-ad")) return "비광고/외부";
+  if (!src) return "직접방문";
+  return "직접방문";
 }
 __name(srcLabel, "srcLabel");
 function clientIP(request) {
@@ -476,22 +746,12 @@ async function uaHash(ua) {
   return [...new Uint8Array(buf)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 __name(uaHash, "uaHash");
-function isHosting(org) {
-  const o = String(org || "").toLowerCase();
-  return HOSTING.some((k) => o.includes(k));
-}
-__name(isHosting, "isHosting");
-function isCarrier(org) {
-  const o = String(org || "").toLowerCase();
-  return CARRIER.some((k) => o.includes(k));
-}
-__name(isCarrier, "isCarrier");
 async function blockState(env, ip) {
   const r = await env.DB.prepare("SELECT * FROM blocked_ips WHERE ip = ?").bind(ip).first();
   if (!r) return { mode: "none" };
   if (r.mode === "allow") return { mode: "allow", row: r };
   if (r.blocked_until) {
-    const t = (/* @__PURE__ */ new Date(r.blocked_until.replace(" ", "T") + "+09:00")).getTime();
+    const t = new Date(r.blocked_until.replace(" ", "T") + "+09:00").getTime();
     if (t && t < Date.now()) return { mode: "expired", row: r };
   }
   return { mode: "block", row: r };
@@ -501,81 +761,45 @@ async function maybePurge(env) {
   if (Math.random() > 0.03) return;
   try {
     await env.DB.prepare(`DELETE FROM click_logs WHERE created_at < datetime('now','+9 hours','-${RETENTION_DAYS} days')`).run();
+    await env.DB.prepare(`DELETE FROM visits WHERE started_at < datetime('now','+9 hours','-${RETENTION_DAYS} days')`).run();
     await env.DB.prepare(`DELETE FROM blocked_ips WHERE manual = 0 AND blocked_until IS NOT NULL AND blocked_until < datetime('now','+9 hours')`).run();
   } catch (e) {
   }
 }
 __name(maybePurge, "maybePurge");
-function judgeSession(c) {
+function judgeSession(c, stageCfg) {
+  const st = stageCfg || DEFAULT_STAGE;
   const why = [];
   let s = 0;
   if (c.isAd) {
-    if (c.ipAd >= 10) {
-      s += 100;
-      why.push(`\uAC19\uC740 IP \uAD11\uACE0 ${c.ipAd}\uD68C`);
-    } else if (c.ipAd >= 6) {
-      s += 75;
-      why.push(`\uAC19\uC740 IP \uAD11\uACE0 ${c.ipAd}\uD68C`);
-    } else if (c.ipAd >= 4) {
-      s += 55;
-      why.push(`\uAC19\uC740 IP \uAD11\uACE0 ${c.ipAd}\uD68C`);
-    } else if (c.ipAd >= 3) {
-      s += 35;
-      why.push(`\uAC19\uC740 IP \uAD11\uACE0 ${c.ipAd}\uD68C`);
-    }
-    if (c.fpAd >= 8) {
-      s += 110;
-      why.push(`\uAC19\uC740 \uAE30\uAE30 \uAD11\uACE0 ${c.fpAd}\uD68C`);
-    } else if (c.fpAd >= 5) {
-      s += 80;
-      why.push(`\uAC19\uC740 \uAE30\uAE30 \uAD11\uACE0 ${c.fpAd}\uD68C`);
-    } else if (c.fpAd >= 4) {
-      s += 55;
-      why.push(`\uAC19\uC740 \uAE30\uAE30 \uAD11\uACE0 ${c.fpAd}\uD68C`);
-    } else if (c.fpAd >= 3) {
-      s += 35;
-      why.push(`\uAC19\uC740 \uAE30\uAE30 \uAD11\uACE0 ${c.fpAd}\uD68C`);
-    }
-    if (c.fpIps >= 3) {
-      s += 80;
-      why.push(`\uAE30\uAE30\uB2F9 IP ${c.fpIps}\uAC1C`);
-    } else if (c.fpIps >= 2) {
-      s += 45;
-      why.push(`\uAE30\uAE30\uB2F9 IP ${c.fpIps}\uAC1C`);
+    if (c.ipAd >= 10) { s += 100; why.push(`같은 IP 광고 ${c.ipAd}회`); }
+    else if (c.ipAd >= 6) { s += 75; why.push(`같은 IP 광고 ${c.ipAd}회`); }
+    else if (c.ipAd >= 4) { s += 55; why.push(`같은 IP 광고 ${c.ipAd}회`); }
+    else if (c.ipAd >= 3) { s += 35; why.push(`같은 IP 광고 ${c.ipAd}회`); }
+    if (c.fpAd >= 8) { s += 110; why.push(`같은 기기 광고 ${c.fpAd}회`); }
+    else if (c.fpAd >= 5) { s += 80; why.push(`같은 기기 광고 ${c.fpAd}회`); }
+    else if (c.fpAd >= 4) { s += 55; why.push(`같은 기기 광고 ${c.fpAd}회`); }
+    else if (c.fpAd >= 3) { s += 35; why.push(`같은 기기 광고 ${c.fpAd}회`); }
+    if (!c.mobileOrMixed) {
+      if (c.fpIps >= 3) { s += 80; why.push(`기기당 IP ${c.fpIps}개`); }
+      else if (c.fpIps >= 2) { s += 45; why.push(`기기당 IP ${c.fpIps}개`); }
     }
   }
-  if (c.isAd && c.asnAd >= 3 && !c.carrier) {
-    if (c.asnAd >= 8) {
-      s += 65;
-      why.push(`\uAC19\uC740 \uB300\uC5ED \uAD11\uACE0 ${c.asnAd}\uD68C`);
-    } else if (c.asnAd >= 5) {
-      s += 45;
-      why.push(`\uAC19\uC740 \uB300\uC5ED \uAD11\uACE0 ${c.asnAd}\uD68C`);
-    } else {
-      s += 25;
-      why.push(`\uAC19\uC740 \uB300\uC5ED \uAD11\uACE0 ${c.asnAd}\uD68C`);
-    }
+  if (c.isAd && c.asnAd >= 3 && !c.carrier && !c.privacyProxy) {
+    if (c.asnAd >= 8) { s += 65; why.push(`같은 대역 광고 ${c.asnAd}회`); }
+    else if (c.asnAd >= 5) { s += 45; why.push(`같은 대역 광고 ${c.asnAd}회`); }
+    else { s += 25; why.push(`같은 대역 광고 ${c.asnAd}회`); }
   }
-  if (c.bot) {
-    s += 60;
-    why.push("\uC790\uB3D9\uD654 \uD504\uB85C\uADF8\uB7A8");
-  }
-  if (c.hosting) {
-    s += 50;
-    why.push("\uD638\uC2A4\uD305/VPN \uB300\uC5ED");
-  } else if (c.carrier) {
-    s -= 25;
-    why.push("\uAD6D\uB0B4 \uD1B5\uC2E0\uC0AC(\uAC10\uC810)");
-  }
+  if (c.bot) { s += 60; why.push("자동화 프로그램"); }
+  if (c.hosting && !c.privacyProxy) { s += 50; why.push("호스팅/VPN 대역"); }
+  else if (c.carrier) { s -= 25; why.push("국내 통신사(감점)"); }
+  if (c.replay) { why.push("클릭ID 재사용 감지"); }
   s = Math.max(0, Math.round(s));
   let verdict = "normal";
-  if (s >= STAGE.block) verdict = "block";
-  else if (s >= STAGE.warn) verdict = "warn";
-  else if (s >= STAGE.watch) verdict = "watch";
-  if (c.converted) {
-    verdict = "normal";
-    s = Math.min(s, 40);
-  }
+  if (s >= st.block) verdict = "block";
+  else if (s >= st.warn) verdict = "warn";
+  else if (s >= st.watch) verdict = "watch";
+  if (c.converted) { verdict = "normal"; s = Math.min(s, 40); }
   return { score: s, verdict, reasons: why };
 }
 __name(judgeSession, "judgeSession");
@@ -596,9 +820,17 @@ async function repairSchema(env) {
   await ensureCol(env, "click_logs", "sid", "TEXT");
   await ensureCol(env, "click_logs", "act_ms", "INTEGER");
   await ensureCol(env, "click_logs", "qs", "TEXT");
+  await ensureCol(env, "click_logs", "ip_prefix", "TEXT");
+  await ensureCol(env, "click_logs", "click_key", "TEXT");
+  await ensureCol(env, "click_logs", "soft_sig", "TEXT");
   await ensureCol(env, "visits", "asn", "TEXT");
   await ensureCol(env, "visits", "kw", "TEXT");
   await ensureCol(env, "visits", "ended_at", "TEXT");
+  await ensureCol(env, "visits", "ip_prefix", "TEXT");
+  await ensureCol(env, "visits", "click_key", "TEXT");
+  await ensureCol(env, "visits", "soft_sig", "TEXT");
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_click_ckey ON click_logs (click_key, created_at DESC)").run().catch(() => null);
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_visits_ippref ON visits (ip_prefix, started_at DESC)").run().catch(() => null);
   _schemaReady = true;
   return true;
 }
@@ -607,15 +839,17 @@ async function ensureSchema(env) {
   if (_schemaReady || !env || !env.DB) return;
   try {
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS visits (
-      sid TEXT PRIMARY KEY, fp TEXT, ip TEXT, src TEXT, is_ad INTEGER NOT NULL DEFAULT 0,
+      sid TEXT PRIMARY KEY, fp TEXT, ip TEXT, ip_prefix TEXT, src TEXT, is_ad INTEGER NOT NULL DEFAULT 0,
       started_at TEXT NOT NULL, last_at TEXT, total_ms INTEGER NOT NULL DEFAULT 0,
       pages INTEGER NOT NULL DEFAULT 1, moved INTEGER NOT NULL DEFAULT 0,
       depth INTEGER NOT NULL DEFAULT 1, asn TEXT, region TEXT, org TEXT, country TEXT, ua TEXT, kw TEXT, ended_at TEXT,
+      click_key TEXT, soft_sig TEXT,
       score INTEGER NOT NULL DEFAULT 0, verdict TEXT NOT NULL DEFAULT 'normal', reasons TEXT)`).run().catch(() => null);
     await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_visits_time ON visits (started_at DESC)").run().catch(() => null);
     await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_visits_ip ON visits (ip, started_at DESC)").run().catch(() => null);
     await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_visits_fp ON visits (fp, started_at DESC)").run().catch(() => null);
     await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_visits_ad ON visits (is_ad, started_at DESC)").run().catch(() => null);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, val TEXT, updated_at TEXT)").run().catch(() => null);
     await repairSchema(env);
   } catch (e) {
   }
@@ -638,43 +872,57 @@ async function setSet(env, key, val) {
   }
 }
 __name(setSet, "setSet");
-var RULE = { d7: { warn: 2, block: 3 }, d30: { warn: 4, block: 5 } };
-var RULEX = { blockHours: 24, autoWhitelist: 1 };
-var _rulesLoaded = 0;
 async function loadRules(env) {
+  const cfg = {
+    rule: { d7: { ...DEFAULT_RULE.d7 }, d30: { ...DEFAULT_RULE.d30 } },
+    stage: { ...DEFAULT_STAGE },
+    x: { ...DEFAULT_RULEX },
+    messages: { ...DEFAULT_MESSAGES }
+  };
   try {
-    const r = await env.DB.prepare("SELECT val FROM app_settings WHERE key = 'rules'").first();
-    if (r && r.val) {
-      const j = JSON.parse(r.val);
-      if (j.d7) RULE.d7 = Object.assign({}, RULE.d7, j.d7);
-      if (j.d30) RULE.d30 = Object.assign({}, RULE.d30, j.d30);
-      if (j.stage) STAGE = Object.assign({}, STAGE, j.stage);
-      if (j.x) Object.assign(RULEX, j.x);
+    const rows = await env.DB.prepare("SELECT key, val FROM app_settings WHERE key IN ('rules', 'overlay_messages')").all();
+    for (const r of rows.results || []) {
+      if (!r || !r.val) continue;
+      if (r.key === "rules") {
+        const j = JSON.parse(r.val);
+        if (j.d7) {
+          const w = Number(j.d7.warn), b2 = Number(j.d7.block);
+          if (Number.isFinite(w) && w >= 1) cfg.rule.d7.warn = Math.floor(w);
+          if (Number.isFinite(b2) && b2 >= 1) cfg.rule.d7.block = Math.floor(b2);
+        }
+        if (j.d30) {
+          const w = Number(j.d30.warn), b2 = Number(j.d30.block);
+          if (Number.isFinite(w) && w >= 1) cfg.rule.d30.warn = Math.floor(w);
+          if (Number.isFinite(b2) && b2 >= 1) cfg.rule.d30.block = Math.floor(b2);
+        }
+        if (j.stage) {
+          const wt = Number(j.stage.watch), wn = Number(j.stage.warn), bl = Number(j.stage.block);
+          if (Number.isFinite(wt) && wt >= 1) cfg.stage.watch = Math.floor(wt);
+          if (Number.isFinite(wn) && wn >= 1) cfg.stage.warn = Math.floor(wn);
+          if (Number.isFinite(bl) && bl >= 1) cfg.stage.block = Math.floor(bl);
+        }
+        if (j.x && j.x.autoWhitelist !== void 0) cfg.x.autoWhitelist = j.x.autoWhitelist ? 1 : 0;
+        if (j.x && j.x.blockHours !== void 0) cfg.x.blockHours = Number(j.x.blockHours) || 24;
+      } else if (r.key === "overlay_messages") {
+        cfg.messages = sanitizeMessages(JSON.parse(r.val), DEFAULT_MESSAGES);
+      }
     }
-    _rulesLoaded = 1;
-  } catch (e) {}
+  } catch (e) {
+  }
+  return cfg;
 }
 __name(loadRules, "loadRules");
-function evalRules(ad7, ad30) {
+function evalRules(ad7, ad30, ruleCfg) {
+  const rl = ruleCfg || DEFAULT_RULE;
   const a7 = Number(ad7) || 0;
   const a30 = Number(ad30) || 0;
   const why = [];
   let state = "normal";
-  if (a7 >= RULE.d7.block) {
-    state = "block";
-    why.push("7\uC77C \uAD11\uACE0 " + a7 + "\uD68C");
-  } else if (a30 >= RULE.d30.block) {
-    state = "block";
-    why.push("30\uC77C \uAD11\uACE0 " + a30 + "\uD68C");
-  } else if (a7 >= RULE.d7.warn) {
-    state = "warn";
-    why.push("7\uC77C \uAD11\uACE0 " + a7 + "\uD68C");
-  } else if (a30 >= RULE.d30.warn) {
-    state = "warn";
-    why.push("30\uC77C \uAD11\uACE0 " + a30 + "\uD68C");
-  } else if (a7 >= 1 || a30 >= 1) {
-    state = "observe";
-  }
+  if (a7 >= rl.d7.block) { state = "block"; why.push("7일 광고 " + a7 + "회"); }
+  else if (a30 >= rl.d30.block) { state = "block"; why.push("30일 광고 " + a30 + "회"); }
+  else if (a7 >= rl.d7.warn) { state = "warn"; why.push("7일 광고 " + a7 + "회"); }
+  else if (a30 >= rl.d30.warn) { state = "warn"; why.push("30일 광고 " + a30 + "회"); }
+  else if (a7 >= 1 || a30 >= 1) { state = "observe"; }
   return { state, ad7: a7, ad30: a30, why, permanent: state === "block" };
 }
 __name(evalRules, "evalRules");
@@ -770,8 +1018,8 @@ async function onRequestPost8(context) {
   ).bind(title, content, author, phone2, product, hashv, kind === "inquiry" ? 1 : 0, kind).run();
   const id = res.meta ? res.meta.last_row_id : null;
   try {
-    await loadRules(env);
-    if (RULEX.autoWhitelist) {
+    const _cfg = await loadRules(env);
+    if (_cfg.x.autoWhitelist) {
       const wip = clientIP(request);
       if (wip) await env.DB.prepare(
         "INSERT INTO blocked_ips (ip, mode, reason, score, hit_count, blocked_until, manual) VALUES (?, 'allow', ?, 0, 0, NULL, 1) ON CONFLICT(ip) DO UPDATE SET mode = 'allow', blocked_until = NULL"
@@ -957,7 +1205,7 @@ async function onRequestPost9(context) {
   }
   if (String(b.password || "") !== env.ADMIN_PASSWORD) return json({ ok: false, error: "UNAUTHORIZED" }, 401);
   await ensureSchema(env);
-  await loadRules(env);
+  const cfg = await loadRules(env);
   const op = String(b.op || "summary");
   const days = clampDays(b.days);
   const win = `datetime('now','+9 hours','-${days} days')`;
@@ -979,7 +1227,7 @@ async function onRequestPost9(context) {
       `SELECT COUNT(*) AS pv, SUM(CASE WHEN reason = '\uB0B4\uBD80 \uC774\uB3D9' THEN 1 ELSE 0 END) AS internal
          FROM click_logs WHERE created_at >= ${win} AND action <> 'test'`
     ).first();
-    const bl = await env.DB.prepare("SELECT COUNT(*) AS c FROM blocked_ips WHERE mode = 'block'").first();
+    const bl = await env.DB.prepare("SELECT COUNT(*) AS c FROM blocked_ips WHERE mode = 'block' AND (blocked_until IS NULL OR blocked_until >= datetime('now','+9 hours'))").first();
     const rx = await rxStatus(env);
     if (rx.need) WA(reindexBatch(env).catch(() => null));
     return json({ ok: true, days, myIp: clientIP(request), stat: s || {}, pv: s2 || {}, blockedNow: (bl || {}).c || 0, rx });
@@ -1143,7 +1391,7 @@ async function onRequestPost9(context) {
       });
     }
     const list = all.map((r) => {
-      const rr = evalRules(r.ad7, r.ad30);
+      const rr = evalRules(r.ad7, r.ad30, cfg.rule);
       return Object.assign({}, r, {
         state: rr.state,
         ad7: rr.ad7,
@@ -1179,7 +1427,7 @@ async function onRequestPost9(context) {
         ORDER BY ad30 DESC, ad7 DESC, ips DESC LIMIT 30`
     ).all();
     const list = (rows.results || []).map((r) => {
-      const rr = evalRules(r.ad7, r.ad30);
+      const rr = evalRules(r.ad7, r.ad30, cfg.rule);
       return Object.assign({}, r, { state: rr.state });
     }).sort((a, b2) => (RANK[b2.state] || 0) - (RANK[a.state] || 0) || (b2.ad30 || 0) - (a.ad30 || 0));
     return json({ ok: true, list });
@@ -1238,15 +1486,29 @@ async function onRequestPost9(context) {
       t30: t30 || {}, t24: t24 || {}, blockedNow: (bl || {}).c || 0, stream: (stream.results || []) });
   }
   if (op === "rules") {
-    return json({ ok: true, rule: RULE, stage: STAGE, x: RULEX });
+    return json({ ok: true, rule: cfg.rule, stage: cfg.stage, x: cfg.x, messages: cfg.messages });
   }
   if (op === "save_rules") {
-    const val = { d7: b.d7, d30: b.d30, stage: b.stage, x: b.x };
+    const v = validateRuleInput(b);
+    if (!v.ok) return json({ ok: false, error: v.error }, 400);
     await env.DB.prepare(
       "INSERT INTO app_settings (key, val, updated_at) VALUES ('rules', ?, ?) ON CONFLICT(key) DO UPDATE SET val = excluded.val, updated_at = excluded.updated_at"
-    ).bind(JSON.stringify(val), kst(0)).run();
-    await loadRules(env);
-    return json({ ok: true });
+    ).bind(JSON.stringify(v.value), kst(0)).run();
+    return json({ ok: true, rule: { d7: v.value.d7, d30: v.value.d30 }, stage: v.value.stage, x: v.value.x });
+  }
+  if (op === "messages") {
+    return json({ ok: true, messages: cfg.messages, defaults: DEFAULT_MESSAGES });
+  }
+  if (op === "save_messages") {
+    const msgs = sanitizeMessages(b.messages || b, DEFAULT_MESSAGES);
+    await env.DB.prepare(
+      "INSERT INTO app_settings (key, val, updated_at) VALUES ('overlay_messages', ?, ?) ON CONFLICT(key) DO UPDATE SET val = excluded.val, updated_at = excluded.updated_at"
+    ).bind(JSON.stringify(msgs), kst(0)).run();
+    return json({ ok: true, messages: msgs });
+  }
+  if (op === "reset_messages") {
+    await env.DB.prepare("DELETE FROM app_settings WHERE key = 'overlay_messages'").run();
+    return json({ ok: true, messages: DEFAULT_MESSAGES });
   }
   if (op === "reindex") return json(await reindexBatch(env, b.from));
   if (op === "export") {
@@ -1298,12 +1560,17 @@ async function onRequestPost9(context) {
 __name(onRequestPost9, "onRequestPost");
 
 // api/track.js
-var BOT_UA = /(bot|crawl|spider|headless|phantom|selenium|puppeteer|playwright|curl|wget|python-requests|okhttp|scrapy|httpclient|java\/)/i;
 var MAX_ACT = 30 * 60 * 1e3;
 function kst(offsetMs) {
   return new Date(Date.now() + 9 * 36e5 + (offsetMs || 0)).toISOString().slice(0, 19).replace("T", " ");
 }
 __name(kst, "kst");
+function jsonWithCookie(obj, setCookie, status = 200) {
+  const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+  if (setCookie) headers["set-cookie"] = setCookie;
+  return new Response(JSON.stringify(obj), { status, headers });
+}
+__name(jsonWithCookie, "jsonWithCookie");
 async function onRequestPost10(context) {
   const { request, env } = context;
   const waitUntil = context.waitUntil ? context.waitUntil.bind(context) : (p) => {
@@ -1317,15 +1584,18 @@ async function onRequestPost10(context) {
   } catch {
   }
   await ensureSchema(env);
-  await loadRules(env);
+  const cfg = await loadRules(env);
   const ip = clientIP(request);
+  const ipPrefix = normalizeIpKey(ip);
   const cf = request.cf || {};
   const ua = request.headers.get("user-agent") || "";
   const ref = String(b.r || "").slice(0, 500);
   const kw = String(b.q || "").slice(0, 80);
   const path = String(b.p || "/").slice(0, 200);
-  const qs = String(b.qs || "").slice(0, 300);
-  const fp = String(b.f || "").slice(0, 40);
+  const qs = String(b.qs || "").slice(0, 1024);
+  const softSig = String(b.ss || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
+  const vid = await resolveVisitorId(env, request, b.f);
+  const fp = vid.fp;
   let sid = String(b.s || "").slice(0, 48);
   if (b.op !== "upd" && b.op !== "end" && b.op !== "hb") {
     try {
@@ -1337,7 +1607,7 @@ async function onRequestPost10(context) {
       ).bind(ip, fp, fp).first();
       if (pv && pv.sid) {
         const nowMs = Date.now();
-        const ms = /* @__PURE__ */ __name((v) => v ? Date.parse(String(v).replace(" ", "T") + "+09:00") : 0, "ms");
+        const ms = (v) => v ? Date.parse(String(v).replace(" ", "T") + "+09:00") : 0;
         const endMs = ms(pv.ended_at), lastMs = ms(pv.last_at);
         const closed = endMs && nowMs - endMs > 1e4;
         const stale = lastMs && nowMs - lastMs > 3 * 60 * 1e3;
@@ -1347,19 +1617,21 @@ async function onRequestPost10(context) {
     }
     if (!sid) sid = ("srv" + Date.now().toString(36) + (fp || ip || "x")).slice(0, 48);
   }
-  const isKnown = b.n === 1 ? 1 : 0;
+  const isKnown = vid.fromCookie || b.n === 1 ? 1 : 0;
+  const isReload = b.rl === 1;
   const actMs = Math.max(0, Math.min(MAX_ACT, Number(b.a) || 0));
   const asn = String(cf.asn || "");
   const region = [cf.region, cf.city].filter(Boolean).join(" ") || String(cf.colo || "");
   const org = String(cf.asOrganization || "");
   const country = String(cf.country || "");
+  const net = classifyNetwork(asn, org, ip);
   if (b.op === "end" && sid) {
     await env.DB.prepare("UPDATE visits SET ended_at = ?, last_at = ? WHERE sid = ? AND ip = ?").bind(kst(0), kst(0), sid, ip).run().catch(() => null);
-    return json({ ok: true, ended: true });
+    return jsonWithCookie({ ok: true, ended: true }, vid.setCookie);
   }
   if (b.op === "hb" && sid) {
     await env.DB.prepare("UPDATE visits SET last_at = ? WHERE sid = ? AND ip = ?").bind(kst(0), sid, ip).run().catch(() => null);
-    return json({ ok: true, hb: true });
+    return jsonWithCookie({ ok: true, hb: true }, vid.setCookie);
   }
   if (b.op === "upd" && b.id) {
     try {
@@ -1381,7 +1653,7 @@ async function onRequestPost10(context) {
       }
     } catch (e) {
     }
-    return json({ ok: true, action: "allow", stage: 0, updated: true });
+    return jsonWithCookie({ ok: true, action: "allow", stage: 0, updated: true }, vid.setCookie);
   }
   const depth = typeof b.v === "number" ? b.v : 1;
   const moved = b.m === 1 ? 1 : 0;
@@ -1392,169 +1664,159 @@ async function onRequestPost10(context) {
   } catch {
   }
   const isEntry = !ref || refHost !== selfHost;
-  let src = detectSource(ref, kw, b.qs);
+  let src = detectSource(ref, kw, qs);
   let testMode = b.t === 1;
   try {
     if (new URL(request.url).searchParams.get("sl_test") === "1") testMode = true;
   } catch {
   }
   if (testMode) src = "naver";
-  const isAd = src === "naver" || src === "google";
+  const isAd = isAdSource(src);
+  const clickKey = isAd ? extractClickKey(qs, true) : "";
   const uh = await uaHash(ua);
   if (testMode) {
     const r = await env.DB.prepare(
-      `INSERT INTO click_logs (ip, fp, ua, ua_hash, ref, keyword, path, qs, is_naver, score, action, reason, asn, org, country, region, dwell, depth, moved, is_known, sid, act_ms)
-       VALUES (?,?,?,?,?,?,?,?,0,0,'test','\uD14C\uC2A4\uD2B8',?,?,?,?,0,?,?,?,?,0)`
-    ).bind(ip, fp, ua.slice(0, 300), uh, ref, kw, path, qs, String(cf.asn || ""), org, country, region, depth, moved, isKnown, sid).run();
-    return json({
-      ok: true,
-      action: "allow",
-      stage: 0,
-      score: 0,
-      src: "naver",
-      testMode: true,
+      `INSERT INTO click_logs (ip, ip_prefix, fp, soft_sig, click_key, ua, ua_hash, ref, keyword, path, qs, is_naver, score, action, reason, asn, org, country, region, dwell, depth, moved, is_known, sid, act_ms)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,0,0,'test','테스트',?,?,?,?,0,?,?,?,?,0)`
+    ).bind(ip, ipPrefix, fp, softSig, clickKey, ua.slice(0, 300), uh, ref, kw, path, qs, asn, org, country, region, depth, moved, isKnown, sid).run();
+    return jsonWithCookie({
+      ok: true, action: "allow", stage: 0, score: 0, src: "naver", testMode: true,
       id: r.meta ? r.meta.last_row_id : null
-    });
+    }, vid.setCookie);
   }
   const st = await blockState(env, ip);
   const whitelisted = st.mode === "allow";
   if (st.mode === "block") {
-    return json({
-      ok: true,
-      action: "block",
-      stage: 3,
-      score: st.row.score || 100,
-      reason: st.row.reason || "\uCC28\uB2E8\uB41C \uC811\uC18D",
-      blockedUntil: st.row.blocked_until,
-      hits: st.row.hit_count || 0,
-      region,
-      org
-    });
+    return jsonWithCookie({
+      ok: true, action: "block", stage: 3, score: st.row.score || 100,
+      reason: st.row.reason || "차단된 접속", blockedUntil: st.row.blocked_until,
+      hits: st.row.hit_count || 0, region, org, messages: cfg.messages
+    }, vid.setCookie);
   }
+  let isDupClick = false;
+  let isReplay = false;
+  if (isAd && clickKey) {
+    try {
+      const ck = await env.DB.prepare(
+        `SELECT fp, ip_prefix FROM click_logs WHERE click_key = ? AND action <> 'test'
+           AND created_at >= datetime('now','+9 hours','-24 hours') ORDER BY id DESC LIMIT 1`
+      ).bind(clickKey).first();
+      if (ck) {
+        if (ck.fp === fp || ck.ip_prefix === ipPrefix) isDupClick = true;
+        else isReplay = true;
+      }
+    } catch (e) {
+    }
+  }
+  const countedAd = isAd && !isReload && !isDupClick;
+  let logReason = isEntry ? srcLabel(src) : "내부 이동";
+  if (isAd && isReload) logReason = "광고(새로고침 중복제외)";
+  else if (isAd && isDupClick) logReason = "광고(클릭ID 중복제외)";
+  else if (isReplay) logReason = logReason + "·클릭ID재사용";
   const ins = await env.DB.prepare(
-    `INSERT INTO click_logs (ip, fp, ua, ua_hash, ref, keyword, path, qs, is_naver, score, action, reason, asn, org, country, region, dwell, depth, moved, is_known, sid, act_ms)
-     VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,0,?,?,?,?,0)`
+    `INSERT INTO click_logs (ip, ip_prefix, fp, soft_sig, click_key, ua, ua_hash, ref, keyword, path, qs, is_naver, score, action, reason, asn, org, country, region, dwell, depth, moved, is_known, sid, act_ms)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,0,?,?,?,?,0)`
   ).bind(
-    ip,
-    fp,
-    ua.slice(0, 300),
-    uh,
-    ref,
-    kw,
-    path,
-    qs,
-    isAd ? 1 : 0,
-    isEntry ? "allow" : "allow",
-    isEntry ? srcLabel(src) : "\uB0B4\uBD80 \uC774\uB3D9",
-    String(cf.asn || ""),
-    org,
-    country,
-    region,
-    depth,
-    moved,
-    isKnown,
-    sid
+    ip, ipPrefix, fp, softSig, clickKey, ua.slice(0, 300), uh, ref, kw, path, qs,
+    countedAd ? 1 : 0, "allow", logReason, asn, org, country, region, depth, moved, isKnown, sid
   ).run();
   const logId = ins && ins.meta ? ins.meta.last_row_id : null;
-  if (!isEntry) {
+  if (!isEntry || isAd && (isReload || isDupClick)) {
     if (sid) {
       await env.DB.prepare(
         "UPDATE visits SET pages = pages + 1, last_at = ?, moved = MAX(COALESCE(moved,0), ?), depth = MAX(COALESCE(depth,1), ?) WHERE sid = ?"
       ).bind(kst(0), moved, depth, sid).run().catch(() => null);
     }
-    return json({ ok: true, action: "allow", stage: 0, score: 0, internal: true, src, id: logId });
+    return jsonWithCookie({ ok: true, action: "allow", stage: 0, score: 0, internal: !isEntry, dup: isReload || isDupClick, src, id: logId }, vid.setCookie);
   }
-  let ipAd = 1, fpAd = 1, fpIps = 1, asnAd = 1;
-  if (isAd && asn) {
-    const e = await env.DB.prepare(
-      `SELECT COUNT(*) AS n FROM visits WHERE asn = ? AND is_ad = 1 AND started_at >= datetime('now','+9 hours','-30 minutes')`
-    ).bind(asn).first();
-    asnAd = ((e || {}).n || 0) + 1;
-  }
-  if (isAd) {
-    if (fp) {
+  let ipAd = countedAd ? 1 : 0, fpAd = countedAd ? 1 : 0, fpIps = 1, asnAd = countedAd ? 1 : 0;
+  let existingSidAd = 0;
+  if (countedAd) {
+    try {
+      const ex = await env.DB.prepare("SELECT is_ad FROM visits WHERE sid = ?").bind(sid).first();
+      if (ex && ex.is_ad) existingSidAd = 1;
+    } catch (e) {
+    }
+    const bump = existingSidAd ? 0 : 1;
+    if (asn && !net.carrier && !net.privacyProxy) {
+      const e = await env.DB.prepare(
+        `SELECT COUNT(*) AS n FROM visits WHERE asn = ? AND is_ad = 1 AND started_at >= datetime('now','+9 hours','-30 minutes')`
+      ).bind(asn).first();
+      asnAd = ((e || {}).n || 0) + bump;
+    }
+    if (isV2Fp(fp)) {
       const a = await env.DB.prepare(
         `SELECT COUNT(*) AS n FROM visits WHERE fp = ? AND is_ad = 1 AND started_at >= datetime('now','+9 hours','-30 minutes')`
       ).bind(fp).first();
-      fpAd = ((a || {}).n || 0) + 1;
+      fpAd = ((a || {}).n || 0) + bump;
       const c = await env.DB.prepare(
-        `SELECT COUNT(DISTINCT ip) AS n FROM visits WHERE fp = ? AND is_ad = 1 AND started_at >= datetime('now','+9 hours','-24 hours')`
+        `SELECT COUNT(DISTINCT COALESCE(NULLIF(ip_prefix,''), ip)) AS n FROM visits WHERE fp = ? AND is_ad = 1 AND started_at >= datetime('now','+9 hours','-24 hours')`
       ).bind(fp).first();
-      fpIps = ((c || {}).n || 0) + 1;
+      fpIps = ((c || {}).n || 0) + bump;
     }
     const d = await env.DB.prepare(
-      `SELECT COUNT(*) AS n FROM visits WHERE ip = ? AND is_ad = 1 AND started_at >= datetime('now','+9 hours','-30 minutes')`
-    ).bind(ip).first();
-    ipAd = ((d || {}).n || 0) + 1;
+      `SELECT COUNT(*) AS n FROM visits WHERE COALESCE(NULLIF(ip_prefix,''), ip) = ? AND is_ad = 1 AND started_at >= datetime('now','+9 hours','-30 minutes')`
+    ).bind(ipPrefix).first();
+    ipAd = ((d || {}).n || 0) + bump;
   }
   let ip7 = 0, ip30 = 0, fp7 = 0, fp30 = 0;
-  if (isAd) {
+  if (countedAd) {
+    const bump = existingSidAd ? 0 : 1;
     try {
       const r1 = await env.DB.prepare(
         `SELECT SUM(CASE WHEN started_at >= datetime('now','+9 hours','-7 days') THEN 1 ELSE 0 END) AS d7,
                 COUNT(*) AS d30
-           FROM visits WHERE ip = ? AND is_ad = 1 AND started_at >= datetime('now','+9 hours','-30 days')`
-      ).bind(ip).first();
-      ip7 = Number((r1 || {}).d7) || 0;
-      ip30 = Number((r1 || {}).d30) || 0;
-      if (fp) {
+           FROM visits WHERE COALESCE(NULLIF(ip_prefix,''), ip) = ? AND is_ad = 1 AND started_at >= datetime('now','+9 hours','-30 days')`
+      ).bind(ipPrefix).first();
+      ip7 = (Number((r1 || {}).d7) || 0) + bump;
+      ip30 = (Number((r1 || {}).d30) || 0) + bump;
+      if (isV2Fp(fp)) {
         const r2 = await env.DB.prepare(
           `SELECT SUM(CASE WHEN started_at >= datetime('now','+9 hours','-7 days') THEN 1 ELSE 0 END) AS d7,
                   COUNT(*) AS d30
              FROM visits WHERE fp = ? AND is_ad = 1 AND started_at >= datetime('now','+9 hours','-30 days')`
         ).bind(fp).first();
-        fp7 = Number((r2 || {}).d7) || 0;
-        fp30 = Number((r2 || {}).d30) || 0;
+        fp7 = (Number((r2 || {}).d7) || 0) + bump;
+        fp30 = (Number((r2 || {}).d30) || 0) + bump;
       }
     } catch (e) {
     }
   }
-  const rr = evalRules(Math.max(ip7, fp7), Math.max(ip30, fp30));
+  const rr = evalRules(Math.max(ip7, fp7), Math.max(ip30, fp30), cfg.rule);
   const ev = judgeSession({
-    isAd,
-    ipAd,
-    fpAd,
-    fpIps,
-    asnAd,
-    totalSec: Math.round(actMs / 1e3),
-    pages: 1,
-    moved: moved === 1,
-    bot: BOT_UA.test(ua),
-    hosting: isHosting(org),
-    carrier: isCarrier(org),
-    converted: false
-  });
+    isAd: countedAd,
+    ipAd, fpAd, fpIps, asnAd,
+    totalSec: Math.round(actMs / 1e3), pages: 1, moved: moved === 1,
+    bot: isBadBot(ua, cf), hosting: net.hosting, carrier: net.carrier,
+    mobileOrMixed: net.mobileOrMixed, privacyProxy: net.privacyProxy,
+    replay: isReplay, converted: false
+  }, cfg.stage);
   const finalVerdict = strongerVerdict(ev.verdict, rr.state);
   const finalReasons = [ev.reasons.join(" / "), rr.why.join(" / ")].filter(Boolean).join(" / ");
   let dbErr = null;
-  const _vi = /* @__PURE__ */ __name(() => env.DB.prepare(
-    `INSERT INTO visits (sid, fp, ip, src, is_ad, started_at, last_at, total_ms, pages, moved, depth, asn, region, org, country, ua, kw, score, verdict, reasons)
-       VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,?)
-       ON CONFLICT(sid) DO UPDATE SET last_at = excluded.last_at, ended_at = NULL, pages = pages + 1,
-         moved = MAX(COALESCE(visits.moved,0), excluded.moved), score = excluded.score,
-         verdict = excluded.verdict, reasons = excluded.reasons,
+  const _vi = () => env.DB.prepare(
+    `INSERT INTO visits (sid, fp, ip, ip_prefix, src, is_ad, started_at, last_at, total_ms, pages, moved, depth, asn, region, org, country, ua, kw, click_key, soft_sig, score, verdict, reasons)
+       VALUES (?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(sid) DO UPDATE SET
+         last_at = excluded.last_at,
+         ended_at = NULL,
+         pages = pages + 1,
+         moved = MAX(COALESCE(visits.moved,0), excluded.moved),
+         score = MAX(COALESCE(visits.score,0), excluded.score),
+         verdict = CASE
+           WHEN (CASE excluded.verdict WHEN 'block' THEN 3 WHEN 'warn' THEN 2 WHEN 'watch' THEN 1 ELSE 0 END)
+              > (CASE visits.verdict WHEN 'block' THEN 3 WHEN 'warn' THEN 2 WHEN 'watch' THEN 1 ELSE 0 END)
+           THEN excluded.verdict ELSE visits.verdict END,
+         reasons = CASE
+           WHEN (CASE excluded.verdict WHEN 'block' THEN 3 WHEN 'warn' THEN 2 WHEN 'watch' THEN 1 ELSE 0 END)
+              >= (CASE visits.verdict WHEN 'block' THEN 3 WHEN 'warn' THEN 2 WHEN 'watch' THEN 1 ELSE 0 END)
+              AND excluded.reasons <> ''
+           THEN excluded.reasons ELSE visits.reasons END,
          kw = CASE WHEN visits.kw IS NULL OR visits.kw = '' THEN excluded.kw ELSE visits.kw END`
   ).bind(
-    sid,
-    fp,
-    ip,
-    src,
-    isAd ? 1 : 0,
-    kst(0),
-    kst(0),
-    actMs,
-    moved,
-    depth,
-    asn,
-    region,
-    org,
-    country,
-    ua.slice(0, 200),
-    kw,
-    ev.score,
-    finalVerdict,
-    finalReasons
-  ), "_vi");
+    sid, fp, ip, ipPrefix, src, countedAd ? 1 : 0, kst(0), kst(0), actMs, moved, depth, asn,
+    region, org, country, ua.slice(0, 200), kw, clickKey, softSig, ev.score, finalVerdict, finalReasons
+  );
   try {
     await _vi().run();
   } catch (e) {
@@ -1571,9 +1833,8 @@ async function onRequestPost10(context) {
   let action = whitelisted ? "allow" : finalVerdict === "block" ? "block" : finalVerdict === "warn" ? "warn" : "allow";
   let stage = finalVerdict === "block" ? 3 : finalVerdict === "warn" ? 2 : finalVerdict === "watch" ? 1 : 0;
   let blockedUntil = null;
-  if (action === "block" && isAd) {
-    const permanent = rr.state === "block";
-    blockedUntil = null; /* 모든 차단은 영구 */
+  if (action === "block" && countedAd) {
+    blockedUntil = null;
     const prev = await env.DB.prepare("SELECT mode, blocked_until FROM blocked_ips WHERE ip = ?").bind(ip).first();
     const isNew = !prev || prev.mode === "allow" || prev.blocked_until && prev.blocked_until < kst(0);
     await env.DB.prepare(
@@ -1582,43 +1843,22 @@ async function onRequestPost10(context) {
        ON CONFLICT(ip) DO UPDATE SET reason=excluded.reason, score=excluded.score,
          hit_count=COALESCE(blocked_ips.hit_count,0)+1, blocked_until=excluded.blocked_until
        WHERE blocked_ips.manual = 0`
-    ).bind(ip, finalReasons || "\uBC18\uBCF5 \uC811\uC18D", ev.score, ipAd, blockedUntil, fp).run();
+    ).bind(ip, finalReasons || "반복 접속", ev.score, ipAd, blockedUntil, fp).run();
     if (isNew) {
       waitUntil(notifyBlock(env, {
-        ip,
-        score: ev.score,
-        hits: ipAd,
-        reason: finalReasons || "\uBC18\uBCF5 \uC811\uC18D",
-        region,
-        org,
-        country,
-        blockedUntil,
-        path,
-        keyword: kw
+        ip, score: ev.score, hits: ipAd, reason: finalReasons || "반복 접속",
+        region, org, country, blockedUntil, path, keyword: kw
       }));
     }
   }
   await maybePurge(env);
-  return json({
-    ok: true,
-    action,
-    stage,
-    score: ev.score,
-    hits: ipAd,
-    verdict: finalVerdict,
-    reason: finalReasons,
-    blockedUntil,
-    rule: rr.state,
-    ad7: Math.max(ip7, fp7),
-    ad30: Math.max(ip30, fp30),
-    region,
-    org,
-    src,
-    id: logId,
-    sid,
-    kw,
-    dbErr
-  });
+  const resp = {
+    ok: true, action, stage, score: ev.score, hits: ipAd, verdict: finalVerdict,
+    reason: finalReasons, blockedUntil, rule: rr.state, ad7: Math.max(ip7, fp7), ad30: Math.max(ip30, fp30),
+    region, org, src, id: logId, sid, kw, dbErr
+  };
+  if (action === "warn" || action === "block") resp.messages = cfg.messages;
+  return jsonWithCookie(resp, vid.setCookie);
 }
 __name(onRequestPost10, "onRequestPost");
 

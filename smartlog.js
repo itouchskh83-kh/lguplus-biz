@@ -124,7 +124,7 @@
         + '<p class="sl-p">동일 기기에서 반복적으로 광고를 경유한 접속이 확인되었습니다.<br>'
         + '해당 접속 기록과 IP는 서버에 보관되며, 광고비 환수 및 법적 조치의 근거로 사용됩니다.</p>'
         + dev + LEGAL
-        + '<a class="sl-btn" href="tel:1644-9637">1644-9637 상담 후 해제</a>'
+        + '<a class="sl-btn" href="tel:1833-7353">1833-7353 상담 후 해제</a>'
         + '<p class="sl-small">정상 방문이 차단되었다면 위 번호로 연락 주시면 즉시 해제해 드립니다.</p></div>';
     } else if(stage === 2){
       h = '<div class="sl-card">'
@@ -176,7 +176,7 @@
       p: path, r: ref, q: kw, qs: location.search.slice(0,300), f: fp, n: known && known !== fp ? 0 : 1,
       s: sid, a: actNow(),
       d: Math.round((Date.now() - t0) / 1000), v: depth,
-      m: moved ? 1 : 0, s: scrolled, w: screen.width, h: screen.height, t: TEST
+      m: moved ? 1 : 0, sc: scrolled, w: screen.width, h: screen.height, t: TEST
     });
     if(beacon && navigator.sendBeacon){
       try{ navigator.sendBeacon('/api/track', new Blob([body], {type:'application/json'})); return; }catch(e){}

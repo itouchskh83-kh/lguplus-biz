@@ -3,7 +3,7 @@
   "use strict";
   var K = 'slf', K2 = 'sl_fp';
   var V2_RE = /^v2-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  var DEFAULT_PHONE = '1644-9637';
+  var DEFAULT_PHONE = '1833-7353';
   var DEFAULT_MSG = {
     showDeviceInfo: 1,
     s1Title: '즐겨찾기를 추가해 주세요',
@@ -365,9 +365,24 @@
     if(e && e.persisted){ fromBfcache = true; }
   });
 
+  /* 하트비트 — 페이지가 열려 있는 동안 45초마다 last_at만 갱신 (체류시간 증가 없음) */
+  setInterval(function(){
+    if(document.hidden || !lastId) return;
+    try{ fetch('/api/track',{method:'POST',headers:{'content-type':'application/json'},keepalive:true,body:JSON.stringify({op:'hb',s:sid,id:lastId})}); }catch(e){}
+  }, 45000);
+
+  /* 창/탭 종료 — 닫히는 순간 종료를 알린다 (내부 이동이면 서버가 10초 내 재개로 판단) */
+  function sendEnd(){
+    if(!lastId) return;
+    try{
+      var eb = JSON.stringify({op:'end',s:sid,id:lastId});
+      beaconOrFetch(eb);
+    }catch(e){}
+  }
+
   window.addEventListener('pagehide', function(){
     if(!fp) return;
-    if (lastId) { send(true, true); }
+    if (lastId) { sendEnd(); send(true, true); }
     else if(!sentOnce){
       beaconOrFetch(makeBody());
       sentOnce = true;
